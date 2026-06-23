@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import type { SkinLevel } from "@lib/types";
 import { useScrollLock } from "./useScrollLock";
 
@@ -63,6 +63,9 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
     return active ? active.video : item?.video ?? null;
   }, [allClips, selectedKey, item]);
 
+  const activeLabel = allClips.find((c) => c.key === selectedKey)?.label ?? null;
+  const hasSelectors = levelClips.length > 1 || variantClips.length > 1;
+
   if (!item) return null;
 
   return (
@@ -109,54 +112,125 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
           )}
         </div>
 
-        <SelectorRow label="Levels" clips={levelClips} selectedKey={selectedKey} onSelect={setSelectedKey} />
-        <SelectorRow label="Variants" clips={variantClips} selectedKey={selectedKey} onSelect={setSelectedKey} />
+        <h3 className="mt-4 font-display text-lg font-semibold">{item.name}</h3>
+        {item.costVp ? <p className="mt-0.5 text-sm text-val-gold">{item.costVp.toLocaleString()} VP</p> : null}
 
-        <h3 className="mt-4 text-center font-display text-lg font-semibold">{item.name}</h3>
-        {item.costVp ? (
-          <p className="mt-1 text-center text-sm text-val-gold">{item.costVp.toLocaleString()} VP</p>
-        ) : null}
+        {hasSelectors && (
+          <div className="mt-5 space-y-5">
+            {levelClips.length > 1 && (
+              <LevelsRow clips={levelClips} selectedKey={selectedKey} onSelect={setSelectedKey} />
+            )}
+            {variantClips.length > 1 && (
+              <VariantsRow clips={variantClips} selectedKey={selectedKey} onSelect={setSelectedKey} />
+            )}
+
+            <p className="text-xs leading-relaxed text-val-mute">
+              Click a level or variant to preview its showcase video.
+            </p>
+
+            {activeLabel && (
+              <div className="flex items-center gap-2 border border-white/10 bg-black/30 px-4 py-2 text-sm font-semibold uppercase tracking-wider text-val-ink">
+                <span className="text-teal-300">▶</span>
+                {activeLabel}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-/** A labeled row of clip buttons (hidden when there's nothing to choose between). */
-function SelectorRow({
-  label,
+const SECTION_LABEL = "text-[0.7rem] font-bold uppercase tracking-[0.2em] text-val-mute";
+
+/** LEVELS row — VALORANT-style chevron/diamond pips connected by lines. */
+function LevelsRow({
   clips,
   selectedKey,
   onSelect,
 }: {
-  readonly label: string;
   readonly clips: readonly Clip[];
   readonly selectedKey: string | null;
   readonly onSelect: (key: string) => void;
 }) {
-  if (clips.length <= 1) return null;
   return (
-    <div className="mt-3">
-      <p className="mb-1 text-center text-[0.65rem] uppercase tracking-wide text-val-mute">{label}</p>
-      <div className="flex flex-wrap justify-center gap-2">
-        {clips.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            onClick={() => onSelect(c.key)}
-            aria-pressed={c.key === selectedKey}
-            title={c.video ? `${c.label} — has a video` : `${c.label} — no video`}
-            className={`inline-flex items-center gap-1.5 rounded px-3 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red ${
-              c.key === selectedKey ? "bg-val-red text-white" : "bg-black/30 text-val-mute hover:text-val-ink"
-            }`}
-          >
-            {c.swatch && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={c.swatch} alt="" className="h-3.5 w-3.5 rounded-full ring-1 ring-white/30" />
-            )}
-            {c.label}
-            {!c.video && <span className="ml-1 opacity-60">·</span>}
-          </button>
-        ))}
+    <div>
+      <p className={SECTION_LABEL}>Levels</p>
+      <div className="mt-2 inline-flex items-center">
+        {clips.map((c, i) => {
+          const selected = c.key === selectedKey;
+          return (
+            <Fragment key={c.key}>
+              {i > 0 && <span className="h-px w-5 bg-white/25" />}
+              <button
+                type="button"
+                onClick={() => onSelect(c.key)}
+                aria-pressed={selected}
+                aria-label={c.label}
+                title={c.video ? `${c.label} — has a video` : `${c.label} — no video`}
+                className="relative flex h-7 w-7 items-center justify-center focus:outline-none"
+              >
+                <span
+                  className={`absolute inset-1 rotate-45 border transition ${
+                    selected ? "border-teal-300 bg-teal-300/25" : "border-white/40"
+                  } ${c.video ? "" : "opacity-40"}`}
+                />
+                <span className={`relative text-[0.7rem] ${selected ? "text-teal-200" : "text-white/70"}`}>✓</span>
+              </button>
+            </Fragment>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** VARIANTS row — notched square swatch tiles, the selected one teal-bordered. */
+function VariantsRow({
+  clips,
+  selectedKey,
+  onSelect,
+}: {
+  readonly clips: readonly Clip[];
+  readonly selectedKey: string | null;
+  readonly onSelect: (key: string) => void;
+}) {
+  const notch = { clipPath: "polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%)" };
+  return (
+    <div>
+      <p className={SECTION_LABEL}>Variants</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {clips.map((c) => {
+          const selected = c.key === selectedKey;
+          return (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => onSelect(c.key)}
+              aria-pressed={selected}
+              aria-label={c.label}
+              title={c.video ? `${c.label} — has a video` : `${c.label} — no video`}
+              className="relative h-11 w-11 p-0.5 transition focus:outline-none"
+              style={notch}
+            >
+              <span className={`block h-full w-full ${selected ? "bg-teal-300" : "bg-white/20"}`} style={notch}>
+                <span className="flex h-full w-full items-center justify-center overflow-hidden bg-val-dark" style={notch}>
+                  {c.swatch ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.swatch} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="block h-full w-full bg-gradient-to-br from-white/10 to-black/40" />
+                  )}
+                </span>
+              </span>
+              {selected && (
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <span className="h-2 w-2 rotate-45 bg-teal-200 shadow" />
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
