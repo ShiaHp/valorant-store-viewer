@@ -1,4 +1,4 @@
-import type { FavoriteSkin, Storefront } from "@lib/types";
+import type { FavoriteSkin, SkinOffer, Storefront } from "@lib/types";
 
 /**
  * Favorites persistence — browser localStorage only (no backend).
@@ -36,6 +36,22 @@ export function removeFavorite(
   skinId: string,
 ): readonly FavoriteSkin[] {
   return current.filter((f) => f.skinId !== skinId);
+}
+
+/**
+ * Build a favorite from a store/night-market offer. The offer carries only the
+ * offered level, so we seed `levelIds` with it — enough to keep matching this
+ * skin in shop. (Browsing the catalog stores all levels; dedup is by skinId.)
+ */
+export function favoriteFromOffer(offer: SkinOffer, now: number): FavoriteSkin {
+  return {
+    skinId: offer.skinId,
+    skinName: offer.skinName,
+    weaponName: offer.weaponName,
+    displayIcon: offer.displayIcon,
+    levelIds: [offer.skinLevelId],
+    addedAt: now,
+  };
 }
 
 /**

@@ -20,7 +20,7 @@ export function SkinCard({ offer, isFavorite, onToggleFavorite }: SkinCardProps)
         aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
         aria-pressed={isFavorite}
         onClick={() => onToggleFavorite(offer)}
-        className="absolute right-3 top-3 z-10 text-xl leading-none transition hover:scale-110"
+        className="absolute right-3 top-3 z-10 rounded text-xl leading-none transition hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red"
       >
         <span className={isFavorite ? "text-val-red" : "text-val-mute"}>{isFavorite ? "♥" : "♡"}</span>
       </button>

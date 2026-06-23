@@ -6,7 +6,14 @@
  * asset lists, builds the index maps, and hands them in. That keeps this logic
  * fully unit-testable and lets the asset lists be cached aggressively.
  */
-import type { BundleItem, BundleOffer, SkinOffer, SkinTier, Storefront } from "@lib/types";
+import type {
+  BundleItem,
+  BundleOffer,
+  NightMarketOffer,
+  SkinOffer,
+  SkinTier,
+  Storefront,
+} from "@lib/types";
 import type { BundleAsset, SkinAsset } from "@lib/riot/assets";
 import { indexByLevel } from "@lib/riot/assets";
 import { type RawBundle, type RawBundleItem, type RawStorefront, type RawStoreOffer, vpCost } from "./rawStore";
@@ -50,6 +57,7 @@ function resolveOffer(offer: RawStoreOffer, assets: ResolverAssets): SkinOffer |
   const skin = assets.skinByLevel.get(levelId);
   return {
     offerId: offer.OfferID ?? levelId,
+    skinId: skin?.uuid ?? levelId,
     skinLevelId: levelId,
     skinName: skin?.displayName ?? "Unknown skin",
     weaponName: assets.weaponNameByLevel.get(levelId) ?? "",
@@ -108,12 +116,35 @@ export function resolveBundles(raw: RawStorefront, assets: ResolverAssets): Bund
   return (featured?.Bundles ?? []).map((b) => resolveBundle(b, fallback, assets));
 }
 
-/** Top-level resolution. Night Market (BonusStore) is resolved in VSV-9; null here. */
+/**
+ * Night Market (VSV-9). Returns null when the event isn't active (no BonusStore
+ * or no offers) so the UI can hide the section entirely. Each offer carries the
+ * original VP (from the base offer), the discount %, and the discounted VP.
+ */
+export function resolveNightMarket(raw: RawStorefront, assets: ResolverAssets): NightMarketOffer[] | null {
+  const offers = raw.BonusStore?.BonusStoreOffers ?? [];
+  if (offers.length === 0) return null;
+
+  const resolved: NightMarketOffer[] = [];
+  for (const bonus of offers) {
+    if (!bonus.Offer) continue;
+    const base = resolveOffer(bonus.Offer, assets);
+    if (!base) continue;
+    resolved.push({
+      ...base,
+      discountPercent: bonus.DiscountPercent ?? 0,
+      discountedCostVp: vpCost(bonus.DiscountCosts),
+    });
+  }
+  return resolved.length > 0 ? resolved : null;
+}
+
+/** Top-level resolution: daily store, bundles, and Night Market when active. */
 export function resolveStorefront(raw: RawStorefront, assets: ResolverAssets): Storefront {
   return {
     dailyOffers: resolveDailyOffers(raw, assets),
     dailySecondsRemaining: raw.SkinsPanelLayout?.SingleItemOffersRemainingDurationInSeconds ?? 0,
     bundles: resolveBundles(raw, assets),
-    nightMarket: null,
+    nightMarket: resolveNightMarket(raw, assets),
   };
 }

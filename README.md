@@ -33,6 +33,36 @@ npm run dev                 # http://localhost:3000
 | `npm run lint` | `next lint` |
 | `npm run test` | vitest |
 
+## Testing the app
+
+```bash
+npm run test        # 47 unit tests over src/lib (auth parsing, resolution, favorites…)
+npm run typecheck   # strict tsc
+npm run dev         # then open http://localhost:3000/store and sign in
+```
+
+The `/store` page is the full experience: sign in (with MFA if your account has it),
+see your **Daily Store**, **Night Market** (only when active), and **Featured Bundles**,
+switch to the **Favorites** tab to browse/search the whole skin catalog and star skins,
+then get an in-app banner + Web Notification when a favorite is in shop.
+
+> **Notifications limitation:** with no backend, alerts only fire while the app is open
+> (on sign-in and on the daily-reset tick). Background/closed-tab push would need a PWA
+> + a server, which is out of scope for v1.
+
+## Deployment
+
+This app **cannot** run on GitHub Pages — the `/api/riot/*` routes need a Node server
+(they manage the Riot cookie flow). Deploy to a host with Node/serverless support:
+
+- **Vercel (recommended):** import the repo at [vercel.com/new](https://vercel.com/new);
+  Next.js is auto-detected, no config needed. You get a free `*.vercel.app` URL.
+- **Netlify / Render** also work (free tiers; Render free dynos cold-start).
+
+No environment variables are required. ⚠️ This is an unofficial, ToS-grey tool that
+handles real Riot passwords — keep any deployment **private / personal-use** and be aware
+Riot may ban accounts for unofficial-client usage.
+
 ## Project layout
 ```
 src/

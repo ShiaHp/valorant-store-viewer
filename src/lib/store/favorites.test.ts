@@ -39,6 +39,7 @@ describe("favoritesInStore", () => {
     dailyOffers: [
       {
         offerId: "o",
+        skinId: "skin-prime",
         skinLevelId: "lvl-prime-1",
         skinName: "Prime",
         weaponName: "Vandal",

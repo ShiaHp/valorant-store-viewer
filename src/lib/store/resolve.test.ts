@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SkinAsset, BundleAsset } from "@lib/riot/assets";
 import type { SkinTier } from "@lib/types";
-import { buildResolverAssets, resolveDailyOffers, resolveStorefront } from "./resolve";
+import { buildResolverAssets, resolveDailyOffers, resolveNightMarket, resolveStorefront } from "./resolve";
 import type { RawStorefront } from "./rawStore";
 import { VP_CURRENCY } from "./rawStore";
 
@@ -52,6 +52,7 @@ describe("resolveDailyOffers", () => {
     const [offer] = resolveDailyOffers(raw, assets);
     expect(offer).toEqual({
       offerId: "offer-1",
+      skinId: "skin-prime-vandal",
       skinLevelId: "lvl-prime-vandal-1",
       skinName: "Prime Vandal",
       weaponName: "Vandal",
@@ -134,6 +135,50 @@ describe("resolveStorefront", () => {
       dailySecondsRemaining: 0,
       bundles: [],
       nightMarket: null,
+    });
+  });
+});
+
+describe("resolveNightMarket", () => {
+  it("returns null when there is no BonusStore", () => {
+    expect(resolveNightMarket({}, assets)).toBeNull();
+  });
+
+  it("returns null when BonusStore has no offers", () => {
+    expect(resolveNightMarket({ BonusStore: { BonusStoreOffers: [] } }, assets)).toBeNull();
+  });
+
+  it("resolves discounted offers with original VP, percent, and discounted VP", () => {
+    const raw: RawStorefront = {
+      BonusStore: {
+        BonusStoreRemainingDurationInSeconds: 500,
+        BonusStoreOffers: [
+          {
+            BonusOfferID: "bonus-1",
+            Offer: {
+              OfferID: "offer-1",
+              Cost: { [VP_CURRENCY]: 1775 },
+              Rewards: [{ ItemID: "lvl-prime-vandal-1" }],
+            },
+            DiscountPercent: 35,
+            DiscountCosts: { [VP_CURRENCY]: 1153 },
+          },
+        ],
+      },
+    };
+    const market = resolveNightMarket(raw, assets);
+    expect(market).toHaveLength(1);
+    expect(market![0]).toEqual({
+      offerId: "offer-1",
+      skinId: "skin-prime-vandal",
+      skinLevelId: "lvl-prime-vandal-1",
+      skinName: "Prime Vandal",
+      weaponName: "Vandal",
+      displayIcon: "https://media/prime-vandal.png",
+      tier: { name: "Deluxe", highlightColor: "#00ffcc", displayIcon: null },
+      costVp: 1775,
+      discountPercent: 35,
+      discountedCostVp: 1153,
     });
   });
 });
