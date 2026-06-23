@@ -41,12 +41,14 @@ export interface SkinOffer {
   readonly owned: boolean;
 }
 
-/** One selectable level of a skin — its showcase video (the in-game level pips). */
+/** One selectable level/variant of a skin — its showcase video (the in-game pips). */
 export interface SkinLevel {
-  /** Display label, e.g. "Level 1". */
+  /** Display label, e.g. "Level 1" or "Variant 2". */
   readonly name: string;
-  /** MP4 showcase clip for this level, when valorant-api has one. */
+  /** MP4 showcase clip for this level/variant, when valorant-api has one. */
   readonly video: string | null;
+  /** Color-swatch image (variants/chromas only). */
+  readonly swatch?: string | null;
 }
 
 /** Content tier metadata (Select/Deluxe/Premium/Exclusive/Ultra) from valorant-api.com. */
