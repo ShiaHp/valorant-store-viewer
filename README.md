@@ -7,6 +7,33 @@
 internal in-game client endpoints (the public RSO/Developer API does not expose the
 store). Use at your own risk; this repo is private for that reason.
 
+## Screenshots
+
+### Daily Store
+The four daily skin offers (with content-tier accents and a reset countdown) plus featured bundles.
+
+![Daily Store](docs/screenshots/daily-store.png)
+
+### Featured Bundles
+Each bundle's contents, total VP, and countdown — click the banner or **Quick look** to see every item; click a chip to preview just one (with its showcase video when available).
+
+![Featured Bundles](docs/screenshots/featured-bundles.png)
+
+### Owned
+Every skin on the account, badged **Owned**, with search.
+
+![Owned skins](docs/screenshots/owned.png)
+
+### Favorites
+Browse the full skin catalog and star the skins you want alerts for — click art to preview, the heart to favorite.
+
+![Favorites](docs/screenshots/favorites.png)
+
+### Search
+Filter the catalog by skin or weapon name.
+
+![Favorites search](docs/screenshots/favorites-search.png)
+
 ## How it works
 - **No backend datastore.** Your Riot tokens live only in your browser.
 - Next.js API routes act as a **stateless proxy** to Riot (browsers can't call
