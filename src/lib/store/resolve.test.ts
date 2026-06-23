@@ -13,8 +13,8 @@ const vandalPrime: SkinAsset = {
   displayIcon: "https://media/prime-vandal.png",
   contentTierUuid: TIER_UUID,
   levels: [
-    { uuid: "lvl-prime-vandal-1", displayName: "Prime Vandal" },
-    { uuid: "lvl-prime-vandal-2", displayName: "Prime Vandal (VFX)" },
+    { uuid: "lvl-prime-vandal-1", displayName: "Prime Vandal", streamedVideo: "https://media/prime-vandal.mp4" },
+    { uuid: "lvl-prime-vandal-2", displayName: "Prime Vandal (VFX)", streamedVideo: null },
   ],
 };
 
@@ -62,6 +62,7 @@ describe("resolveDailyOffers", () => {
       skinName: "Prime Vandal",
       weaponName: "Vandal",
       displayIcon: "https://media/prime-vandal.png",
+      video: "https://media/prime-vandal.mp4",
       tier: { name: "Deluxe", highlightColor: "#00ffcc", displayIcon: null },
       costVp: 1775,
     });
@@ -120,6 +121,7 @@ describe("resolveStorefront", () => {
       itemId: "skin-prime-vandal",
       name: "Prime Vandal",
       displayIcon: "https://media/prime-vandal.png",
+      video: "https://media/prime-vandal.mp4",
       costVp: 1775,
     });
   });
@@ -202,6 +204,7 @@ describe("resolveNightMarket", () => {
       skinName: "Prime Vandal",
       weaponName: "Vandal",
       displayIcon: "https://media/prime-vandal.png",
+      video: "https://media/prime-vandal.mp4",
       tier: { name: "Deluxe", highlightColor: "#00ffcc", displayIcon: null },
       costVp: 1775,
       discountPercent: 35,
