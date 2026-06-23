@@ -14,7 +14,12 @@ export interface SkinAsset {
   readonly displayName: string;
   readonly displayIcon: string | null;
   readonly contentTierUuid: string | null;
-  readonly levels: readonly { readonly uuid: string; readonly displayName: string }[];
+  readonly levels: readonly {
+    readonly uuid: string;
+    readonly displayName: string;
+    /** MP4 showcase clip for this level, when valorant-api has one. */
+    readonly streamedVideo?: string | null;
+  }[];
 }
 
 interface VApiList<T> {
