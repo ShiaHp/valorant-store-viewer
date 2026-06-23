@@ -44,14 +44,40 @@ async function fetchRawStore(session: RiotSession): Promise<RawStorefront> {
   return (await res.json()) as RawStorefront;
 }
 
+/**
+ * Owned skin-level UUIDs, for the "Owned" markers. Best-effort: a failure here
+ * must NOT block the store, so we swallow errors and return an empty set.
+ */
+async function fetchOwnedSkinLevels(session: RiotSession): Promise<Set<string>> {
+  try {
+    const res = await fetch("/api/riot/owned", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        shard: session.shard,
+        puuid: session.puuid,
+        accessToken: session.accessToken,
+        entitlementsToken: session.entitlementsToken,
+        clientVersion: session.clientVersion,
+      }),
+    });
+    if (!res.ok) return new Set();
+    const json = (await res.json()) as { ownedLevelIds?: unknown };
+    return new Set(Array.isArray(json.ownedLevelIds) ? (json.ownedLevelIds as string[]) : []);
+  } catch {
+    return new Set();
+  }
+}
+
 export async function fetchStorefront(session: RiotSession): Promise<Storefront> {
-  const [raw, skins, weapons, tiers, bundles, accessories] = await Promise.all([
+  const [raw, skins, weapons, tiers, bundles, accessories, ownedLevelIds] = await Promise.all([
     fetchRawStore(session),
     fetchSkins(),
     fetchWeapons(),
     fetchContentTiers(),
     fetchBundles(),
     fetchAccessories(),
+    fetchOwnedSkinLevels(session),
   ]);
 
   const assets = buildResolverAssets({
@@ -60,6 +86,7 @@ export async function fetchStorefront(session: RiotSession): Promise<Storefront>
     tiers,
     bundles,
     accessories,
+    ownedLevelIds,
   });
   return resolveStorefront(raw, assets);
 }

@@ -33,6 +33,8 @@ export interface SkinOffer {
   readonly video: string | null;
   readonly tier: SkinTier | null;
   readonly costVp: number;
+  /** True when the player already owns this skin (any of its levels). */
+  readonly owned: boolean;
 }
 
 /** Content tier metadata (Select/Deluxe/Premium/Exclusive/Ultra) from valorant-api.com. */
@@ -60,6 +62,8 @@ export interface BundleItem {
   /** MP4 showcase clip when the item is a skin with one; null otherwise. */
   readonly video: string | null;
   readonly costVp: number;
+  /** True when the player already owns this item (skins only; false otherwise). */
+  readonly owned: boolean;
 }
 
 /** The full resolved storefront shown in the UI. */
