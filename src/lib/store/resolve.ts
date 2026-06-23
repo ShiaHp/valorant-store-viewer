@@ -61,6 +61,14 @@ function tierFor(skin: SkinAsset | undefined, assets: ResolverAssets): SkinTier 
   return assets.tiers.get(skin.contentTierUuid) ?? null;
 }
 
+/** Pick the showcase video: the offered level's clip, else any level that has one. */
+function videoFor(skin: SkinAsset | undefined, levelId?: string): string | null {
+  if (!skin) return null;
+  const exact = levelId ? skin.levels.find((l) => l.uuid === levelId)?.streamedVideo : null;
+  if (exact) return exact;
+  return skin.levels.find((l) => l.streamedVideo)?.streamedVideo ?? null;
+}
+
 /** Resolve one daily skin offer. Returns null when we can't even identify the level. */
 function resolveOffer(offer: RawStoreOffer, assets: ResolverAssets): SkinOffer | null {
   const levelId = offer.Rewards?.[0]?.ItemID ?? offer.OfferID;
@@ -73,6 +81,7 @@ function resolveOffer(offer: RawStoreOffer, assets: ResolverAssets): SkinOffer |
     skinName: skin?.displayName ?? "Unknown skin",
     weaponName: assets.weaponNameByLevel.get(levelId) ?? "",
     displayIcon: skin?.displayIcon ?? null,
+    video: videoFor(skin, levelId),
     tier: tierFor(skin, assets),
     costVp: vpCost(offer.Cost),
   };
@@ -103,6 +112,7 @@ function resolveBundleItem(item: RawBundleItem, assets: ResolverAssets): BundleI
     // Never leave a bundle chip blank — fall back to the item-type label.
     name: name || itemTypeLabel(item.Item?.ItemTypeID),
     displayIcon: skin?.displayIcon ?? accessory?.displayIcon ?? null,
+    video: videoFor(skin),
     costVp: item.BasePrice ?? 0,
   };
 }

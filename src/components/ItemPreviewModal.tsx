@@ -6,6 +6,7 @@ import { useScrollLock } from "./useScrollLock";
 export interface PreviewItem {
   readonly name: string;
   readonly displayIcon: string | null;
+  readonly video?: string | null;
   readonly costVp?: number;
 }
 
@@ -49,8 +50,19 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
           ✕
         </button>
 
-        <div className="flex h-48 items-center justify-center">
-          {item.displayIcon ? (
+        <div className="flex min-h-48 items-center justify-center">
+          {item.video ? (
+            <video
+              src={item.video}
+              poster={item.displayIcon ?? undefined}
+              className="max-h-[60vh] w-full rounded"
+              autoPlay
+              muted
+              loop
+              controls
+              playsInline
+            />
+          ) : item.displayIcon ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={item.displayIcon} alt={item.name} className="max-h-full max-w-full object-contain" />
           ) : (

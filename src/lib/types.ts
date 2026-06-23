@@ -29,6 +29,8 @@ export interface SkinOffer {
   readonly skinName: string;
   readonly weaponName: string;
   readonly displayIcon: string | null;
+  /** MP4 showcase clip for this skin, when available. */
+  readonly video: string | null;
   readonly tier: SkinTier | null;
   readonly costVp: number;
 }
@@ -55,6 +57,8 @@ export interface BundleItem {
   readonly itemId: string;
   readonly name: string;
   readonly displayIcon: string | null;
+  /** MP4 showcase clip when the item is a skin with one; null otherwise. */
+  readonly video: string | null;
   readonly costVp: number;
 }
 

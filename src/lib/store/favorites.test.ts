@@ -44,6 +44,7 @@ describe("favoritesInStore", () => {
         skinName: "Prime",
         weaponName: "Vandal",
         displayIcon: null,
+        video: null,
         tier: null,
         costVp: 1775,
       },
