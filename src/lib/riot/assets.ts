@@ -20,6 +20,11 @@ export interface SkinAsset {
     /** MP4 showcase clip for this level, when valorant-api has one. */
     readonly streamedVideo?: string | null;
   }[];
+  /** Color variants (chromas); each may have its own showcase clip. */
+  readonly chromas?: readonly {
+    readonly uuid: string;
+    readonly streamedVideo?: string | null;
+  }[];
 }
 
 interface VApiList<T> {

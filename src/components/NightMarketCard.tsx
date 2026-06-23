@@ -74,6 +74,7 @@ export function NightMarketCard({ offer, isFavorite, onToggleFavorite }: NightMa
                 displayIcon: offer.displayIcon,
                 video: offer.video,
                 levels: offer.levels,
+                variants: offer.variants,
                 costVp: offer.discountedCostVp,
               }
             : null

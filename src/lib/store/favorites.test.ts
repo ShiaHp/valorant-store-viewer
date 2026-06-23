@@ -46,6 +46,7 @@ describe("favoritesInStore", () => {
         displayIcon: null,
         video: null,
         levels: [],
+        variants: [],
         tier: null,
         costVp: 1775,
         owned: false,
