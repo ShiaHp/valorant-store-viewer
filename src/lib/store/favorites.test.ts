@@ -47,6 +47,7 @@ describe("favoritesInStore", () => {
         video: null,
         tier: null,
         costVp: 1775,
+        owned: false,
       },
     ],
     dailySecondsRemaining: 0,

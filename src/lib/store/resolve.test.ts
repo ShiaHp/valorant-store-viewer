@@ -65,6 +65,7 @@ describe("resolveDailyOffers", () => {
       video: "https://media/prime-vandal.mp4",
       tier: { name: "Deluxe", highlightColor: "#00ffcc", displayIcon: null },
       costVp: 1775,
+      owned: false,
     });
   });
 
@@ -123,6 +124,7 @@ describe("resolveStorefront", () => {
       displayIcon: "https://media/prime-vandal.png",
       video: "https://media/prime-vandal.mp4",
       costVp: 1775,
+      owned: false,
     });
   });
 
@@ -156,6 +158,37 @@ describe("resolveStorefront", () => {
     expect(items[1]).toMatchObject({ name: "Prime Buddy", displayIcon: "https://media/buddy.png" });
     // Unknown id → never blank; falls back to the item-type label.
     expect(items[2]).toMatchObject({ name: "Spray", displayIcon: null });
+  });
+
+  it("flags owned skins in daily offers and bundle items by owned level id", () => {
+    const ownedAssets = buildResolverAssets({
+      skins: [vandalPrime],
+      weaponNameByLevel: new Map(),
+      tiers,
+      bundles,
+      ownedLevelIds: new Set(["lvl-prime-vandal-1"]),
+    });
+    const raw: RawStorefront = {
+      SkinsPanelLayout: {
+        SingleItemStoreOffers: [{ OfferID: "o", Rewards: [{ ItemID: "lvl-prime-vandal-1" }] }],
+      },
+      FeaturedBundle: {
+        Bundles: [{ DataAssetID: "bundle-prime", Items: [{ Item: { ItemID: "skin-prime-vandal" } }] }],
+      },
+    };
+    const store = resolveStorefront(raw, ownedAssets);
+    expect(store.dailyOffers[0]?.owned).toBe(true);
+    // Bundle item owned because one of the skin's levels is owned.
+    expect(store.bundles[0]?.items[0]?.owned).toBe(true);
+  });
+
+  it("marks items not owned by default (empty owned set)", () => {
+    const raw: RawStorefront = {
+      SkinsPanelLayout: {
+        SingleItemStoreOffers: [{ OfferID: "o", Rewards: [{ ItemID: "lvl-prime-vandal-1" }] }],
+      },
+    };
+    expect(resolveStorefront(raw, assets).dailyOffers[0]?.owned).toBe(false);
   });
 
   it("yields empty sections for an empty store", () => {
@@ -207,6 +240,7 @@ describe("resolveNightMarket", () => {
       video: "https://media/prime-vandal.mp4",
       tier: { name: "Deluxe", highlightColor: "#00ffcc", displayIcon: null },
       costVp: 1775,
+      owned: false,
       discountPercent: 35,
       discountedCostVp: 1153,
     });

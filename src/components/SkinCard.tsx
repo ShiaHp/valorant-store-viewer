@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { SkinOffer } from "@lib/types";
 import { ItemPreviewModal } from "./ItemPreviewModal";
+import { OwnedBadge } from "./OwnedBadge";
 
 interface SkinCardProps {
   readonly offer: SkinOffer;
@@ -47,7 +48,10 @@ export function SkinCard({ offer, isFavorite, onToggleFavorite }: SkinCardProps)
         <div className="mt-3">
           <p className="text-xs uppercase tracking-wide text-val-mute">{offer.weaponName}</p>
           <h3 className="truncate font-display text-sm font-semibold">{offer.skinName}</h3>
-          <p className="mt-1 text-sm text-val-gold">{offer.costVp.toLocaleString()} VP</p>
+          <p className="mt-1 flex items-center gap-2 text-sm text-val-gold">
+            {offer.costVp.toLocaleString()} VP
+            {offer.owned && <OwnedBadge />}
+          </p>
         </div>
       </button>
 

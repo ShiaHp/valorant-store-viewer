@@ -48,6 +48,7 @@ export function BundleCard({ bundle }: { readonly bundle: BundleOffer }) {
               onClick={() => setPreview(it)}
               className="rounded bg-black/30 px-2 py-1 text-val-mute transition hover:bg-black/50 hover:text-val-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red"
             >
+              {it.owned && <span className="mr-1 text-emerald-400">✓</span>}
               {it.name}
             </button>
           ))}

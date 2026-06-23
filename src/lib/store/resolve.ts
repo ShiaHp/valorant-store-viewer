@@ -34,6 +34,8 @@ export interface ResolverAssets {
   readonly bundles: Map<string, BundleAsset>;
   /** Non-skin bundle items (buddies, sprays, cards, titles) by UUID/level UUID. */
   readonly accessories: Map<string, AccessoryAsset>;
+  /** Skin-level UUIDs the player already owns (for the "Owned" markers). */
+  readonly ownedLevelIds: ReadonlySet<string>;
 }
 
 /** Convenience builder for the index maps from raw asset lists. */
@@ -43,6 +45,7 @@ export function buildResolverAssets(args: {
   readonly tiers: Map<string, SkinTier>;
   readonly bundles: Map<string, BundleAsset>;
   readonly accessories?: Map<string, AccessoryAsset>;
+  readonly ownedLevelIds?: ReadonlySet<string>;
 }): ResolverAssets {
   const skinByUuid = new Map<string, SkinAsset>();
   for (const skin of args.skins) skinByUuid.set(skin.uuid, skin);
@@ -53,6 +56,7 @@ export function buildResolverAssets(args: {
     tiers: args.tiers,
     bundles: args.bundles,
     accessories: args.accessories ?? new Map(),
+    ownedLevelIds: args.ownedLevelIds ?? new Set(),
   };
 }
 
@@ -84,6 +88,7 @@ function resolveOffer(offer: RawStoreOffer, assets: ResolverAssets): SkinOffer |
     video: videoFor(skin, levelId),
     tier: tierFor(skin, assets),
     costVp: vpCost(offer.Cost),
+    owned: assets.ownedLevelIds.has(levelId),
   };
 }
 
@@ -114,6 +119,7 @@ function resolveBundleItem(item: RawBundleItem, assets: ResolverAssets): BundleI
     displayIcon: skin?.displayIcon ?? accessory?.displayIcon ?? null,
     video: videoFor(skin),
     costVp: item.BasePrice ?? 0,
+    owned: skin ? skin.levels.some((l) => assets.ownedLevelIds.has(l.uuid)) : false,
   };
 }
 
