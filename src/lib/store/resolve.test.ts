@@ -63,6 +63,10 @@ describe("resolveDailyOffers", () => {
       weaponName: "Vandal",
       displayIcon: "https://media/prime-vandal.png",
       video: "https://media/prime-vandal.mp4",
+      levels: [
+        { name: "Level 1", video: "https://media/prime-vandal.mp4" },
+        { name: "Level 2", video: null },
+      ],
       tier: { name: "Deluxe", highlightColor: "#00ffcc", displayIcon: null },
       costVp: 1775,
       owned: false,
@@ -123,6 +127,10 @@ describe("resolveStorefront", () => {
       name: "Prime Vandal",
       displayIcon: "https://media/prime-vandal.png",
       video: "https://media/prime-vandal.mp4",
+      levels: [
+        { name: "Level 1", video: "https://media/prime-vandal.mp4" },
+        { name: "Level 2", video: null },
+      ],
       costVp: 1775,
       owned: false,
     });
@@ -238,6 +246,10 @@ describe("resolveNightMarket", () => {
       weaponName: "Vandal",
       displayIcon: "https://media/prime-vandal.png",
       video: "https://media/prime-vandal.mp4",
+      levels: [
+        { name: "Level 1", video: "https://media/prime-vandal.mp4" },
+        { name: "Level 2", video: null },
+      ],
       tier: { name: "Deluxe", highlightColor: "#00ffcc", displayIcon: null },
       costVp: 1775,
       owned: false,

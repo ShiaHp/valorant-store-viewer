@@ -5,7 +5,7 @@
  * `buildCatalog` is pure (takes already-fetched asset lists) so it's unit-
  * testable; `fetchCatalog` is the thin I/O wrapper the browser calls.
  */
-import type { FavoriteSkin, SkinTier } from "@lib/types";
+import type { FavoriteSkin, SkinLevel, SkinTier } from "@lib/types";
 import {
   type SkinAsset,
   type WeaponAsset,
@@ -20,8 +20,10 @@ export interface CatalogSkin {
   readonly skinName: string;
   readonly weaponName: string;
   readonly displayIcon: string | null;
-  /** MP4 showcase clip for this skin, when available. */
+  /** MP4 showcase clip for this skin (first level with one), when available. */
   readonly video: string | null;
+  /** All levels with their videos — for the preview selector. */
+  readonly levels: readonly SkinLevel[];
   /** Every skin-level UUID — store offers reference levels, so favorites need them all. */
   readonly levelIds: readonly string[];
   readonly tier: SkinTier | null;
@@ -51,6 +53,7 @@ export function buildCatalog(args: {
         weaponName: (firstLevel && weaponNameByLevel.get(firstLevel)) || "",
         displayIcon: skin.displayIcon,
         video: skin.levels.find((l) => l.streamedVideo)?.streamedVideo ?? null,
+        levels: skin.levels.map((l, i) => ({ name: `Level ${i + 1}`, video: l.streamedVideo ?? null })),
         levelIds: skin.levels.map((l) => l.uuid),
         tier: skin.contentTierUuid ? args.tiers.get(skin.contentTierUuid) ?? null : null,
       };

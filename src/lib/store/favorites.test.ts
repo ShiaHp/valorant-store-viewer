@@ -45,6 +45,7 @@ describe("favoritesInStore", () => {
         weaponName: "Vandal",
         displayIcon: null,
         video: null,
+        levels: [],
         tier: null,
         costVp: 1775,
         owned: false,
