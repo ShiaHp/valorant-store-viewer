@@ -10,35 +10,25 @@ store). Use at your own risk; this repo is private for that reason.
 ## Screenshots
 
 ### Daily Store
-The four daily skin offers (with content-tier accents and a reset countdown) plus featured bundles.
+The four daily skin offers (with content-tier accents and a reset countdown).
 
 ![Daily Store](docs/screenshots/daily-store.png)
-
-### Featured Bundles
-Each bundle's contents, total VP, and countdown — click the banner or **Quick look** to see every item; click a chip to preview just one (with its showcase video when available).
-
-![Featured Bundles](docs/screenshots/featured-bundles.png)
-
-### Weapon Preview
-Click any skin to inspect it — plays the in-game showcase video, with VALORANT-style
-**Levels** and **Variants** (chroma) selectors to switch between each clip.
-
-![Weapon preview](docs/screenshots/preview.png)
 
 ### Owned
 Every skin on the account, badged **Owned**, with search.
 
 ![Owned skins](docs/screenshots/owned.png)
 
-### Favorites
-Browse the full skin catalog and star the skins you want alerts for — click art to preview, the heart to favorite.
-
-![Favorites](docs/screenshots/favorites.png)
-
 ### Search
 Filter the catalog by skin or weapon name.
 
-![Favorites search](docs/screenshots/favorites-search.png)
+![Search](docs/screenshots/favorites-search.png)
+
+### More features
+- **Featured Bundles** — each bundle's contents, total VP, and countdown; click the banner or **Quick look** for the full gallery, or a chip to preview a single item.
+- **Weapon Preview** — click any skin to inspect it: plays the in-game showcase video with VALORANT-style **Levels** and **Variants** (chroma) selectors to switch between clips.
+- **Favorites** — star skins to watch for; get an in-app banner + Web Notification when one appears in your daily store.
+- **Night Market** — discounted offers (original VP, % off, discounted VP) shown only when the event is active.
 
 ## How it works
 - **No backend datastore.** Your Riot tokens live only in your browser.
