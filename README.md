@@ -36,15 +36,25 @@ npm run dev                 # http://localhost:3000
 ## Testing the app
 
 ```bash
-npm run test        # 47 unit tests over src/lib (auth parsing, resolution, favorites…)
+npm run test        # unit tests over src/lib (auth parsing, resolution, favorites…)
 npm run typecheck   # strict tsc
 npm run dev         # then open http://localhost:3000/store and sign in
 ```
 
-The `/store` page is the full experience: sign in (with MFA if your account has it),
-see your **Daily Store**, **Night Market** (only when active), and **Featured Bundles**,
-switch to the **Favorites** tab to browse/search the whole skin catalog and star skins,
-then get an in-app banner + Web Notification when a favorite is in shop.
+**Signing in (Riot OAuth — no password typed into this app):**
+1. Click **Sign in with Riot** — a new tab opens Riot's *own* login page.
+2. After you log in, Riot redirects to `http://localhost/redirect#access_token=…`. That page
+   shows a **"can't reach this page"** error — expected. Copy the **full URL** from the address bar.
+3. Paste it back into the app. It extracts the short-lived token and loads your store. Your Riot
+   **password is only ever entered on Riot's page**, never here.
+
+The `/store` page is the full experience: your **Daily Store**, **Night Market** (only when
+active), and **Featured Bundles**; switch to the **Favorites** tab to browse/search the whole skin
+catalog and star skins, then get an in-app banner + Web Notification when a favorite is in shop.
+
+> Why paste? Riot pins the OAuth redirect to `http://localhost/redirect` and a deployed website
+> can't capture that callback (the token lives in the URL fragment, which browsers never send to a
+> server). A desktop/Electron build could auto-capture it; on the web, paste is the reliable path.
 
 > **Notifications limitation:** with no backend, alerts only fire while the app is open
 > (on sign-in and on the daily-reset tick). Background/closed-tab push would need a PWA
