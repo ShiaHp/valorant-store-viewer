@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useScrollLock } from "./useScrollLock";
 
 export interface PreviewItem {
   readonly name: string;
@@ -15,6 +16,7 @@ interface ItemPreviewModalProps {
 
 /** Lightbox showing a bundle item's art, name, and price. Closes on Esc/backdrop. */
 export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
+  useScrollLock(item !== null);
   useEffect(() => {
     if (!item) return;
     const onKey = (e: KeyboardEvent) => {
