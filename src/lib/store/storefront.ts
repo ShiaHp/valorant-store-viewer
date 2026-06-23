@@ -1,5 +1,6 @@
 import type { RiotSession, Storefront } from "@lib/types";
 import {
+  fetchAccessories,
   fetchBundles,
   fetchContentTiers,
   fetchSkins,
@@ -44,12 +45,13 @@ async function fetchRawStore(session: RiotSession): Promise<RawStorefront> {
 }
 
 export async function fetchStorefront(session: RiotSession): Promise<Storefront> {
-  const [raw, skins, weapons, tiers, bundles] = await Promise.all([
+  const [raw, skins, weapons, tiers, bundles, accessories] = await Promise.all([
     fetchRawStore(session),
     fetchSkins(),
     fetchWeapons(),
     fetchContentTiers(),
     fetchBundles(),
+    fetchAccessories(),
   ]);
 
   const assets = buildResolverAssets({
@@ -57,6 +59,7 @@ export async function fetchStorefront(session: RiotSession): Promise<Storefront>
     weaponNameByLevel: indexWeaponNameByLevel(weapons),
     tiers,
     bundles,
+    accessories,
   });
   return resolveStorefront(raw, assets);
 }

@@ -64,4 +64,9 @@ export const VALORANT_API = {
   skinLevels: "https://valorant-api.com/v1/weapons/skinlevels",
   bundles: "https://valorant-api.com/v1/bundles",
   contentTiers: "https://valorant-api.com/v1/contenttiers",
+  // Bundle accessories — needed to name/illustrate non-skin bundle items.
+  buddies: "https://valorant-api.com/v1/buddies",
+  sprays: "https://valorant-api.com/v1/sprays",
+  playerCards: "https://valorant-api.com/v1/playercards",
+  playerTitles: "https://valorant-api.com/v1/playertitles",
 } as const;

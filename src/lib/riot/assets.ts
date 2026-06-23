@@ -90,6 +90,53 @@ export async function fetchBundles(): Promise<Map<string, BundleAsset>> {
   return map;
 }
 
+/** Display info for a non-skin bundle item (buddy, spray, player card, title). */
+export interface AccessoryAsset {
+  readonly name: string;
+  readonly displayIcon: string | null;
+}
+
+/** Raw shape shared by valorant-api accessory endpoints (only the fields we read). */
+interface RawAccessory {
+  readonly uuid: string;
+  readonly displayName: string | null;
+  readonly displayIcon?: string | null;
+  readonly fullIcon?: string | null;
+  readonly largeArt?: string | null;
+  readonly levels?: readonly { readonly uuid: string }[];
+}
+
+function indexAccessories(into: Map<string, AccessoryAsset>, list: readonly RawAccessory[]): void {
+  for (const item of list) {
+    const entry: AccessoryAsset = {
+      name: item.displayName ?? "",
+      displayIcon: item.displayIcon ?? item.fullIcon ?? item.largeArt ?? null,
+    };
+    into.set(item.uuid, entry);
+    // Bundle items can reference an accessory by its *level* UUID (e.g. buddies).
+    for (const level of item.levels ?? []) into.set(level.uuid, entry);
+  }
+}
+
+/**
+ * Buddies + sprays + player cards + titles, indexed by UUID (and level UUID), so
+ * bundle items that aren't weapon skins can still be named and illustrated.
+ */
+export async function fetchAccessories(): Promise<Map<string, AccessoryAsset>> {
+  const [buddies, sprays, cards, titles] = await Promise.all([
+    getJson<VApiList<RawAccessory>>(VALORANT_API.buddies),
+    getJson<VApiList<RawAccessory>>(VALORANT_API.sprays),
+    getJson<VApiList<RawAccessory>>(VALORANT_API.playerCards),
+    getJson<VApiList<RawAccessory>>(VALORANT_API.playerTitles),
+  ]);
+  const map = new Map<string, AccessoryAsset>();
+  indexAccessories(map, buddies.data);
+  indexAccessories(map, sprays.data);
+  indexAccessories(map, cards.data);
+  indexAccessories(map, titles.data);
+  return map;
+}
+
 export async function fetchContentTiers(): Promise<Map<string, SkinTier>> {
   const json = await getJson<VApiList<{ uuid: string; devName: string; highlightColor: string; displayIcon: string | null }>>(
     VALORANT_API.contentTiers,
