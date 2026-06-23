@@ -15,10 +15,9 @@ export interface RiotSession {
   readonly expiresAt: number;
 }
 
-/** Result of the username/password step. */
+/** Result of completing the Riot OAuth redirect login. */
 export type AuthResult =
   | { readonly type: "success"; readonly session: RiotSession }
-  | { readonly type: "multifactor"; readonly email: string; readonly method: string }
   | { readonly type: "error"; readonly message: string };
 
 /** A resolved, display-ready skin offer (after joining Riot UUIDs with valorant-api.com assets). */
