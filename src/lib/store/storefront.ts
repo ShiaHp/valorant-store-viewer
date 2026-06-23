@@ -48,7 +48,7 @@ async function fetchRawStore(session: RiotSession): Promise<RawStorefront> {
  * Owned skin-level UUIDs, for the "Owned" markers. Best-effort: a failure here
  * must NOT block the store, so we swallow errors and return an empty set.
  */
-async function fetchOwnedSkinLevels(session: RiotSession): Promise<Set<string>> {
+export async function fetchOwnedSkinLevels(session: RiotSession): Promise<Set<string>> {
   try {
     const res = await fetch("/api/riot/owned", {
       method: "POST",

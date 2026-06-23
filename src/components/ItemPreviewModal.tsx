@@ -39,7 +39,7 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-xl bg-val-panel p-6 shadow-2xl"
+        className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-val-panel p-6 shadow-2xl"
       >
         <button
           type="button"
@@ -50,12 +50,12 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
           ✕
         </button>
 
-        <div className="flex min-h-48 items-center justify-center">
+        <div className="flex min-h-[16rem] items-center justify-center">
           {item.video ? (
             <video
               src={item.video}
               poster={item.displayIcon ?? undefined}
-              className="max-h-[60vh] w-full rounded"
+              className="max-h-[70vh] w-full rounded"
               autoPlay
               muted
               loop
@@ -64,7 +64,7 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
             />
           ) : item.displayIcon ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.displayIcon} alt={item.name} className="max-h-full max-w-full object-contain" />
+            <img src={item.displayIcon} alt={item.name} className="max-h-[70vh] max-w-full object-contain" />
           ) : (
             <p className="text-sm text-val-mute">No preview available for this item.</p>
           )}

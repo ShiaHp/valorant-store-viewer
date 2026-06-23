@@ -20,6 +20,8 @@ export interface CatalogSkin {
   readonly skinName: string;
   readonly weaponName: string;
   readonly displayIcon: string | null;
+  /** MP4 showcase clip for this skin, when available. */
+  readonly video: string | null;
   /** Every skin-level UUID — store offers reference levels, so favorites need them all. */
   readonly levelIds: readonly string[];
   readonly tier: SkinTier | null;
@@ -48,6 +50,7 @@ export function buildCatalog(args: {
         skinName: skin.displayName,
         weaponName: (firstLevel && weaponNameByLevel.get(firstLevel)) || "",
         displayIcon: skin.displayIcon,
+        video: skin.levels.find((l) => l.streamedVideo)?.streamedVideo ?? null,
         levelIds: skin.levels.map((l) => l.uuid),
         tier: skin.contentTierUuid ? args.tiers.get(skin.contentTierUuid) ?? null : null,
       };
@@ -58,6 +61,22 @@ export function buildCatalog(args: {
 export async function fetchCatalog(): Promise<CatalogSkin[]> {
   const [skins, weapons, tiers] = await Promise.all([fetchSkins(), fetchWeapons(), fetchContentTiers()]);
   return buildCatalog({ skins, weapons, tiers });
+}
+
+/**
+ * The catalog is large and static for a session; cache the in-flight promise so
+ * the Favorites and Owned tabs share one fetch. Cleared on failure so a retry
+ * re-fetches.
+ */
+let catalogPromise: Promise<CatalogSkin[]> | null = null;
+export function fetchCatalogCached(): Promise<CatalogSkin[]> {
+  if (!catalogPromise) {
+    catalogPromise = fetchCatalog().catch((e) => {
+      catalogPromise = null;
+      throw e;
+    });
+  }
+  return catalogPromise;
 }
 
 /** Case-insensitive search over skin name and weapon name. */

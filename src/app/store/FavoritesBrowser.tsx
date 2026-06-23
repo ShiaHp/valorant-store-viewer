@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { type CatalogSkin, fetchCatalog, filterCatalog } from "@lib/store/catalog";
+import { type CatalogSkin, fetchCatalogCached, filterCatalog } from "@lib/store/catalog";
 import { CatalogTile } from "@components/CatalogTile";
 import { CatalogSkeleton } from "@components/Skeletons";
 
 interface FavoritesBrowserProps {
   readonly favoriteIds: ReadonlySet<string>;
+  readonly ownedLevelIds: ReadonlySet<string>;
   readonly onToggle: (skin: CatalogSkin) => void;
 }
 
 type Status = "loading" | "ready" | "error";
 
-/** Browse the full skin catalog, search, and favorite skins to watch for (VSV-7). */
-export function FavoritesBrowser({ favoriteIds, onToggle }: FavoritesBrowserProps) {
+/** Browse the full skin catalog, search, preview, and favorite skins (VSV-7). */
+export function FavoritesBrowser({ favoriteIds, ownedLevelIds, onToggle }: FavoritesBrowserProps) {
   const [catalog, setCatalog] = useState<readonly CatalogSkin[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [query, setQuery] = useState("");
@@ -22,7 +23,7 @@ export function FavoritesBrowser({ favoriteIds, onToggle }: FavoritesBrowserProp
   useEffect(() => {
     let active = true;
     setStatus("loading");
-    fetchCatalog()
+    fetchCatalogCached()
       .then((c) => {
         if (!active) return;
         setCatalog(c);
@@ -84,6 +85,7 @@ export function FavoritesBrowser({ favoriteIds, onToggle }: FavoritesBrowserProp
               key={skin.skinId}
               skin={skin}
               isFavorite={favoriteIds.has(skin.skinId)}
+              owned={skin.levelIds.some((l) => ownedLevelIds.has(l))}
               onToggle={onToggle}
             />
           ))}

@@ -12,7 +12,7 @@ import {
   saveFavorites,
 } from "@lib/store/favorites";
 import { type CatalogSkin, toFavorite } from "@lib/store/catalog";
-import { fetchStorefront } from "@lib/store/storefront";
+import { fetchOwnedSkinLevels, fetchStorefront } from "@lib/store/storefront";
 import { ensurePermission, notifyFavoritesInStore } from "@lib/store/notify";
 import { SkinCard } from "@components/SkinCard";
 import { BundleCard } from "@components/BundleCard";
@@ -22,9 +22,10 @@ import { AlertBanner } from "@components/AlertBanner";
 import { BundleSkeleton, StoreSkeleton } from "@components/Skeletons";
 import { LoginForm } from "./LoginForm";
 import { FavoritesBrowser } from "./FavoritesBrowser";
+import { OwnedSkins } from "./OwnedSkins";
 
 type StoreStatus = "idle" | "loading" | "ready" | "error";
-type View = "store" | "favorites";
+type View = "store" | "favorites" | "owned";
 
 /** A daily reset can be far out; cap the refetch timer to avoid huge setTimeout values. */
 const MAX_TIMER_MS = 6 * 60 * 60 * 1000;
@@ -38,6 +39,7 @@ export function StoreDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>("store");
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [ownedLevelIds, setOwnedLevelIds] = useState<ReadonlySet<string>>(new Set());
 
   // Restore a saved (non-expired) session on first mount — avoids SSR mismatch.
   useEffect(() => {
@@ -90,6 +92,18 @@ export function StoreDashboard() {
     return () => clearTimeout(id);
   }, [status, store, loadStore]);
 
+  // Owned skin levels — powers the Owned tab and the "Owned" badges. Best-effort.
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+    fetchOwnedSkinLevels(session)
+      .then((s) => active && setOwnedLevelIds(s))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [session]);
+
   const favoriteIds = useMemo(() => new Set(favorites.map((f) => f.skinId)), [favorites]);
   const matches = useMemo(
     () => (store ? favoritesInStore(favorites, store) : []),
@@ -132,6 +146,7 @@ export function StoreDashboard() {
     setStore(null);
     setStatus("idle");
     setView("store");
+    setOwnedLevelIds(new Set());
   }
 
   if (!hydrated) return <div className="py-20 text-center text-val-mute">Loading…</div>;
@@ -152,7 +167,13 @@ export function StoreDashboard() {
       )}
 
       {view === "favorites" ? (
-        <FavoritesBrowser favoriteIds={favoriteIds} onToggle={toggleFromCatalog} />
+        <FavoritesBrowser
+          favoriteIds={favoriteIds}
+          ownedLevelIds={ownedLevelIds}
+          onToggle={toggleFromCatalog}
+        />
+      ) : view === "owned" ? (
+        <OwnedSkins ownedLevelIds={ownedLevelIds} favoriteIds={favoriteIds} onToggle={toggleFromCatalog} />
       ) : (
         <StoreView
           status={status}
@@ -197,6 +218,7 @@ function DashboardHeader({
     <header className="flex flex-wrap items-center justify-between gap-3">
       <nav className="flex items-center gap-1 rounded-lg bg-val-panel p-1">
         {tab("store", "Daily Store")}
+        {tab("owned", "Owned")}
         {tab("favorites", `Favorites${favoritesCount ? ` (${favoritesCount})` : ""}`)}
       </nav>
       <div className="flex items-center gap-3 text-sm text-val-mute">
