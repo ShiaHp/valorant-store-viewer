@@ -1,84 +1,42 @@
 /**
- * Server-side orchestration of the unofficial Riot auth dance. Runs ONLY inside
- * the /api/riot/auth* route handlers (Node runtime). Persists nothing: the cookie
- * jar lives for the duration of the request (or, across the MFA hop, in an
- * httpOnly cookie the browser carries back — never readable by page JS).
+ * Server-side completion of the Riot OAuth (implicit-grant) login. Runs ONLY in
+ * the /api/riot/auth route (Node runtime). Persists nothing: the access token
+ * arrives from the browser (extracted from the pasted redirect URL) and we trade
+ * it for the entitlements token, PUUID, region/shard, and client version, then
+ * hand the assembled session straight back. The user's password is never seen by
+ * this app — it was entered on Riot's own login page.
  *
- * `fetchImpl` is injectable so the flow can be unit-tested without real network.
+ * `fetchImpl` is injectable so the flow is unit-testable without real network.
  */
 import type { RiotSession, Shard } from "@lib/types";
-import { AUTH, AUTH_COOKIE_BODY, VALORANT_API } from "./endpoints";
-import { type CookieJar, mergeSetCookies, readSetCookies, serializeCookies } from "./cookies";
-import { type AuthFlowResult, parseAuthResponse } from "./authFlow";
+import { AUTH, VALORANT_API } from "./endpoints";
 import { expiryFromAccessToken, puuidFromAccessToken } from "./auth";
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-const DEFAULT_TTL_MS = 60 * 60 * 1000; // ≈1h fallback if the JWT has no exp claim
+const DEFAULT_TTL_MS = 60 * 60 * 1000; // ≈1h fallback if the JWT carries no exp claim
 
-/**
- * User-Agent the rso-auth endpoint expects from the game client. A browser UA is
- * rejected; this mimics RiotClient. Version drift is tolerated by the endpoint.
- */
-const RIOT_USER_AGENT =
-  "RiotClient/63.0.9.4909983.4789131 rso-auth (Windows;10;;Professional, x64)";
+/** Riot affinity region → the four PD storefront shards. */
+const REGION_TO_SHARD: Record<string, Shard> = {
+  na: "na",
+  latam: "na",
+  br: "na",
+  eu: "eu",
+  ap: "ap",
+  kr: "kr",
+};
+
+/** Map a Riot affinity region string to a storefront shard (defaults to "na"). */
+export function regionToShard(region: string): Shard {
+  return REGION_TO_SHARD[region.toLowerCase()] ?? "na";
+}
 
 const JSON_HEADERS: Record<string, string> = {
   "Content-Type": "application/json",
   Accept: "application/json",
-  "User-Agent": RIOT_USER_AGENT,
 };
 
-export interface FlowStep {
-  readonly result: AuthFlowResult;
-  readonly jar: CookieJar;
-}
-
-/** Step 1+2: cookie handshake, then submit username/password. */
-export async function startLogin(
-  creds: { readonly username: string; readonly password: string },
-  fetchImpl: FetchLike = fetch,
-): Promise<FlowStep> {
-  const handshake = await fetchImpl(AUTH.authorization, {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify(AUTH_COOKIE_BODY),
-  });
-  let jar = mergeSetCookies({}, readSetCookies(handshake));
-
-  const auth = await fetchImpl(AUTH.authorization, {
-    method: "PUT",
-    headers: { ...JSON_HEADERS, Cookie: serializeCookies(jar) },
-    body: JSON.stringify({
-      type: "auth",
-      username: creds.username,
-      password: creds.password,
-      remember: false,
-      language: "en_US",
-    }),
-  });
-  jar = mergeSetCookies(jar, readSetCookies(auth));
-  const json = await auth.json().catch(() => null);
-  return { result: parseAuthResponse(json), jar };
-}
-
-/** Step 3: submit a multifactor code using the jar carried over from startLogin. */
-export async function submitMfaCode(
-  code: string,
-  jar: CookieJar,
-  fetchImpl: FetchLike = fetch,
-): Promise<FlowStep> {
-  const res = await fetchImpl(AUTH.authorization, {
-    method: "PUT",
-    headers: { ...JSON_HEADERS, Cookie: serializeCookies(jar) },
-    body: JSON.stringify({ type: "multifactor", code, rememberDevice: false }),
-  });
-  const nextJar = mergeSetCookies(jar, readSetCookies(res));
-  const json = await res.json().catch(() => null);
-  return { result: parseAuthResponse(json, { mfa: true }), jar: nextJar };
-}
-
-/** Step 4: exchange the access token for the entitlements token. */
+/** Step: access token → entitlements token. */
 async function fetchEntitlementsToken(accessToken: string, fetchImpl: FetchLike): Promise<string> {
   const res = await fetchImpl(AUTH.entitlement, {
     method: "POST",
@@ -93,6 +51,19 @@ async function fetchEntitlementsToken(accessToken: string, fetchImpl: FetchLike)
   return json.entitlements_token;
 }
 
+/** Step: resolve the player's live affinity region → shard via riot-geo. */
+async function fetchShard(accessToken: string, idToken: string, fetchImpl: FetchLike): Promise<Shard> {
+  const res = await fetchImpl(AUTH.geo, {
+    method: "PUT",
+    headers: { ...JSON_HEADERS, Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ id_token: idToken }),
+  });
+  if (!res.ok) throw new Error(`geo request failed (${res.status})`);
+  const json = (await res.json()) as { affinities?: { live?: unknown } };
+  const live = json.affinities?.live;
+  return regionToShard(typeof live === "string" ? live : "na");
+}
+
 /** Live Riot client version — the storefront rejects a stale X-Riot-ClientVersion. */
 async function fetchClientVersion(fetchImpl: FetchLike): Promise<string> {
   const res = await fetchImpl(VALORANT_API.version);
@@ -104,17 +75,18 @@ async function fetchClientVersion(fetchImpl: FetchLike): Promise<string> {
 }
 
 /**
- * Steps 4–6: given a fresh access token + chosen shard, assemble the full session
- * (entitlements token, puuid, client version, expiry). `now` is injectable for tests.
+ * Given the OAuth tokens from the redirect, assemble the full session:
+ * entitlements token, PUUID (JWT `sub`), shard (via geo), client version, expiry.
  */
 export async function completeSession(
   accessToken: string,
-  shard: Shard,
+  idToken: string,
   fetchImpl: FetchLike = fetch,
   now: number = Date.now(),
 ): Promise<RiotSession> {
-  const [entitlementsToken, clientVersion] = await Promise.all([
+  const [entitlementsToken, shard, clientVersion] = await Promise.all([
     fetchEntitlementsToken(accessToken, fetchImpl),
+    fetchShard(accessToken, idToken, fetchImpl),
     fetchClientVersion(fetchImpl),
   ]);
   return {

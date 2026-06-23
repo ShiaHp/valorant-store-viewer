@@ -12,8 +12,6 @@ import type { Shard } from "@lib/types";
  */
 
 export const AUTH = {
-  /** Cookie/authorization handshake (establishes asid cookie). POST then PUT. */
-  authorization: "https://auth.riotgames.com/api/v1/authorization",
   /** Exchange access token → entitlements token. */
   entitlement: "https://entitlements.auth.riotgames.com/api/token/v1",
   /** Returns the PUUID (`sub`) for the authed user. */
@@ -22,14 +20,25 @@ export const AUTH = {
   geo: "https://riot-geo.pas.si.riotgames.com/pas/v1/product/valorant",
 } as const;
 
-/** play-valorant-web-prod authorization request body (step 1 of the cookie flow). */
-export const AUTH_COOKIE_BODY = {
-  client_id: "play-valorant-web-prod",
-  nonce: "1",
-  redirect_uri: "https://playvalorant.com/opt_in",
-  response_type: "token id_token",
-  scope: "account openid",
-} as const;
+/**
+ * Riot OAuth (implicit-grant) authorize URL. The user opens this in their browser,
+ * signs in on Riot's OWN page (their password never touches this app), and Riot
+ * redirects to `http://localhost/redirect#access_token=…&id_token=…`.
+ *
+ * `client_id=riot-client` is the Riot Client's public OAuth client — the token it
+ * returns CAN read the storefront (unlike the public RSO/Developer API). Its
+ * redirect_uri is pinned to `http://localhost/redirect`; custom URIs are rejected,
+ * which is why a deployed web app captures the token via paste rather than a
+ * callback. `prompt=login` always shows the login screen.
+ */
+export const RIOT_AUTHORIZE_URL =
+  "https://auth.riotgames.com/authorize" +
+  "?redirect_uri=http%3A%2F%2Flocalhost%2Fredirect" +
+  "&client_id=riot-client" +
+  "&response_type=token%20id_token" +
+  "&nonce=1" +
+  "&scope=openid%20link%20ban%20lol_region%20account" +
+  "&prompt=login";
 
 /** Player Data (PD) host per shard — serves the storefront. */
 export function pdHost(shard: Shard): string {

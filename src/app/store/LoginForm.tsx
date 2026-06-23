@@ -1,60 +1,43 @@
 "use client";
 
 import { useState } from "react";
-import type { RiotSession, Shard } from "@lib/types";
-import { login, submitMfa } from "@lib/riot/auth";
+import type { RiotSession } from "@lib/types";
+import { login } from "@lib/riot/auth";
+import { RIOT_AUTHORIZE_URL } from "@lib/riot/endpoints";
 
 interface LoginFormProps {
   readonly onAuthenticated: (session: RiotSession) => void;
 }
 
-const SHARDS: readonly { readonly value: Shard; readonly label: string }[] = [
-  { value: "na", label: "North America (NA)" },
-  { value: "eu", label: "Europe (EU)" },
-  { value: "ap", label: "Asia Pacific (AP)" },
-  { value: "kr", label: "Korea (KR)" },
-];
+type Stage = "start" | "paste";
 
 const inputClass =
-  "w-full rounded border border-white/10 bg-val-dark px-3 py-2 text-sm outline-none focus:border-val-red focus-visible:ring-1 focus-visible:ring-val-red";
+  "w-full resize-none rounded border border-white/10 bg-val-dark px-3 py-2 text-xs outline-none focus:border-val-red focus-visible:ring-1 focus-visible:ring-val-red";
 
-/** Sign-in form: username/password/region, then an MFA code step when required. */
+/**
+ * Riot OAuth sign-in. The user logs in on Riot's own page (their password never
+ * touches this app), then pastes the redirect URL back here to complete login.
+ */
 export function LoginForm({ onAuthenticated }: LoginFormProps) {
-  const [step, setStep] = useState<"creds" | "mfa">("creds");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [shard, setShard] = useState<Shard>("ap");
-  const [code, setCode] = useState("");
-  const [mfaEmail, setMfaEmail] = useState("");
+  const [stage, setStage] = useState<Stage>("start");
+  const [pastedUrl, setPastedUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function handleCreds(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
+  function openRiotLogin() {
     setError(null);
-    try {
-      const res = await login({ username, password, shard });
-      if (res.type === "success") onAuthenticated(res.session);
-      else if (res.type === "multifactor") {
-        setMfaEmail(res.email);
-        setStep("mfa");
-      } else setError(res.message);
-    } catch {
-      setError("Couldn't reach the server. Check your connection and try again.");
-    } finally {
-      setBusy(false);
-    }
+    window.open(RIOT_AUTHORIZE_URL, "_blank", "noopener,noreferrer");
+    setStage("paste");
   }
 
-  async function handleMfa(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!pastedUrl.trim()) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await submitMfa(code);
+      const res = await login(pastedUrl.trim());
       if (res.type === "success") onAuthenticated(res.session);
-      else if (res.type === "multifactor") setError("Still need a code — check your email.");
       else setError(res.message);
     } catch {
       setError("Couldn't reach the server. Check your connection and try again.");
@@ -64,11 +47,11 @@ export function LoginForm({ onAuthenticated }: LoginFormProps) {
   }
 
   return (
-    <div className="mx-auto max-w-sm rounded-xl bg-val-panel p-6">
-      <h1 className="val-accent font-display text-2xl font-bold">Sign in</h1>
+    <div className="mx-auto max-w-md rounded-xl bg-val-panel p-6">
+      <h1 className="val-accent font-display text-2xl font-bold">Sign in with Riot</h1>
       <p className="mt-2 text-sm text-val-mute">
-        Use your Riot account. Credentials are sent only to Riot through our proxy and are never
-        stored.
+        You sign in on Riot&apos;s own login page — your password is never entered here or sent to
+        this app. We only receive a short-lived access token.
       </p>
 
       {error && (
@@ -77,94 +60,73 @@ export function LoginForm({ onAuthenticated }: LoginFormProps) {
         </p>
       )}
 
-      {step === "creds" ? (
-        <form className="mt-5 space-y-4" onSubmit={handleCreds}>
-          <div>
-            <label htmlFor="username" className="mb-1 block text-xs uppercase tracking-wide text-val-mute">
-              Riot username
-            </label>
-            <input
-              id="username"
-              className={inputClass}
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="password" className="mb-1 block text-xs uppercase tracking-wide text-val-mute">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              className={inputClass}
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="shard" className="mb-1 block text-xs uppercase tracking-wide text-val-mute">
-              Region
-            </label>
-            <select id="shard" className={inputClass} value={shard} onChange={(e) => setShard(e.target.value as Shard)}>
-              {SHARDS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <SubmitButton busy={busy}>{busy ? "Signing in…" : "Sign in"}</SubmitButton>
-        </form>
-      ) : (
-        <form className="mt-5 space-y-4" onSubmit={handleMfa}>
-          <p className="text-sm text-val-ink">
-            Enter the verification code{mfaEmail ? ` sent to ${mfaEmail}` : ""}.
-          </p>
-          <div>
-            <label htmlFor="code" className="mb-1 block text-xs uppercase tracking-wide text-val-mute">
-              Verification code
-            </label>
-            <input
-              id="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              className={inputClass}
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              required
-            />
-          </div>
-          <SubmitButton busy={busy}>{busy ? "Verifying…" : "Verify"}</SubmitButton>
+      {stage === "start" ? (
+        <div className="mt-5 space-y-4">
           <button
             type="button"
-            className="w-full text-center text-xs text-val-mute hover:text-val-ink"
-            onClick={() => {
-              setStep("creds");
-              setError(null);
-              setCode("");
-            }}
+            onClick={openRiotLogin}
+            className="w-full rounded bg-val-red px-4 py-3 font-semibold text-white transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red"
           >
-            ← Back
+            Sign in with Riot →
           </button>
+          <p className="text-xs leading-relaxed text-val-mute">
+            A new tab opens for Riot login. After signing in you&apos;ll land on a{" "}
+            <span className="text-val-ink">&ldquo;can&apos;t reach this page&rdquo;</span> screen —
+            that&apos;s expected. Copy the full URL from its address bar and paste it back here.
+          </p>
+        </div>
+      ) : (
+        <form className="mt-5 space-y-4" onSubmit={handleSubmit}>
+          <ol className="list-inside list-decimal space-y-1.5 rounded border border-white/10 bg-val-dark/60 p-4 text-xs leading-relaxed text-val-mute">
+            <li>Finish signing in on the Riot tab.</li>
+            <li>
+              You&apos;ll see a <span className="text-val-ink">&ldquo;can&apos;t reach this page&rdquo;</span>{" "}
+              error — that&apos;s normal.
+            </li>
+            <li>
+              Copy the <span className="text-val-ink">entire URL</span> from the address bar and paste
+              it below.
+            </li>
+          </ol>
+          <div>
+            <label htmlFor="redirect-url" className="mb-1 block text-xs uppercase tracking-wide text-val-mute">
+              Redirect URL
+            </label>
+            <textarea
+              id="redirect-url"
+              rows={3}
+              className={inputClass}
+              placeholder="http://localhost/redirect#access_token=…"
+              value={pastedUrl}
+              onChange={(e) => setPastedUrl(e.target.value)}
+              required
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={busy || !pastedUrl.trim()}
+            className="w-full rounded bg-val-red px-4 py-2 font-semibold text-white transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {busy ? "Completing sign-in…" : "Complete sign-in"}
+          </button>
+          <div className="flex items-center justify-between text-xs text-val-mute">
+            <button type="button" onClick={openRiotLogin} className="hover:text-val-ink">
+              Reopen Riot login
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStage("start");
+                setPastedUrl("");
+                setError(null);
+              }}
+              className="hover:text-val-ink"
+            >
+              Start over
+            </button>
+          </div>
         </form>
       )}
     </div>
-  );
-}
-
-function SubmitButton({ busy, children }: { readonly busy: boolean; readonly children: React.ReactNode }) {
-  return (
-    <button
-      type="submit"
-      disabled={busy}
-      className="w-full rounded bg-val-red px-4 py-2 font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-    >
-      {children}
-    </button>
   );
 }
