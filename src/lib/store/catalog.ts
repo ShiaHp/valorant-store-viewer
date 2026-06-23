@@ -24,6 +24,8 @@ export interface CatalogSkin {
   readonly video: string | null;
   /** All levels with their videos — for the preview selector. */
   readonly levels: readonly SkinLevel[];
+  /** Color variants (chromas) with their videos — for the preview selector. */
+  readonly variants: readonly SkinLevel[];
   /** Every skin-level UUID — store offers reference levels, so favorites need them all. */
   readonly levelIds: readonly string[];
   readonly tier: SkinTier | null;
@@ -54,6 +56,7 @@ export function buildCatalog(args: {
         displayIcon: skin.displayIcon,
         video: skin.levels.find((l) => l.streamedVideo)?.streamedVideo ?? null,
         levels: skin.levels.map((l, i) => ({ name: `Level ${i + 1}`, video: l.streamedVideo ?? null })),
+        variants: (skin.chromas ?? []).map((c, i) => ({ name: `Variant ${i + 1}`, video: c.streamedVideo ?? null })),
         levelIds: skin.levels.map((l) => l.uuid),
         tier: skin.contentTierUuid ? args.tiers.get(skin.contentTierUuid) ?? null : null,
       };

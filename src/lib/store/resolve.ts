@@ -80,6 +80,12 @@ function levelsFor(skin: SkinAsset | undefined): SkinLevel[] {
   return skin.levels.map((l, i) => ({ name: `Level ${i + 1}`, video: l.streamedVideo ?? null }));
 }
 
+/** A skin's color variants (chromas) as selectable entries (Variant 1, 2, …). */
+function variantsFor(skin: SkinAsset | undefined): SkinLevel[] {
+  if (!skin?.chromas) return [];
+  return skin.chromas.map((c, i) => ({ name: `Variant ${i + 1}`, video: c.streamedVideo ?? null }));
+}
+
 /** Resolve one daily skin offer. Returns null when we can't even identify the level. */
 function resolveOffer(offer: RawStoreOffer, assets: ResolverAssets): SkinOffer | null {
   const levelId = offer.Rewards?.[0]?.ItemID ?? offer.OfferID;
@@ -94,6 +100,7 @@ function resolveOffer(offer: RawStoreOffer, assets: ResolverAssets): SkinOffer |
     displayIcon: skin?.displayIcon ?? null,
     video: videoFor(skin, levelId),
     levels: levelsFor(skin),
+    variants: variantsFor(skin),
     tier: tierFor(skin, assets),
     costVp: vpCost(offer.Cost),
     owned: assets.ownedLevelIds.has(levelId),
@@ -127,6 +134,7 @@ function resolveBundleItem(item: RawBundleItem, assets: ResolverAssets): BundleI
     displayIcon: skin?.displayIcon ?? accessory?.displayIcon ?? null,
     video: videoFor(skin),
     levels: levelsFor(skin),
+    variants: variantsFor(skin),
     costVp: item.BasePrice ?? 0,
     owned: skin ? skin.levels.some((l) => assets.ownedLevelIds.has(l.uuid)) : false,
   };
