@@ -24,6 +24,7 @@ interface Clip {
   readonly key: string;
   readonly label: string;
   readonly video: string | null;
+  readonly swatch?: string | null;
 }
 
 /** Lightbox showing a skin's art/video, with Level and Variant selectors. */
@@ -35,7 +36,7 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
     [item],
   );
   const variantClips = useMemo<Clip[]>(
-    () => (item?.variants ?? []).map((v, i) => ({ key: `V${i}`, label: v.name, video: v.video })),
+    () => (item?.variants ?? []).map((v, i) => ({ key: `V${i}`, label: v.name, video: v.video, swatch: v.swatch })),
     [item],
   );
   const allClips = useMemo(() => [...levelClips, ...variantClips], [levelClips, variantClips]);
@@ -76,14 +77,16 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
         onClick={(e) => e.stopPropagation()}
         className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-val-panel p-6 shadow-2xl"
       >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close preview"
-          className="absolute right-3 top-3 rounded px-2 text-val-mute transition hover:text-val-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red"
-        >
-          ✕
-        </button>
+        <div className="mb-2 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close preview"
+            className="rounded-full bg-black/40 px-2 py-0.5 text-val-mute transition hover:bg-black/60 hover:text-val-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red"
+          >
+            ✕
+          </button>
+        </div>
 
         <div className="flex min-h-[16rem] items-center justify-center">
           {activeVideo ? (
@@ -142,10 +145,14 @@ function SelectorRow({
             onClick={() => onSelect(c.key)}
             aria-pressed={c.key === selectedKey}
             title={c.video ? `${c.label} — has a video` : `${c.label} — no video`}
-            className={`rounded px-3 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red ${
+            className={`inline-flex items-center gap-1.5 rounded px-3 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red ${
               c.key === selectedKey ? "bg-val-red text-white" : "bg-black/30 text-val-mute hover:text-val-ink"
             }`}
           >
+            {c.swatch && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={c.swatch} alt="" className="h-3.5 w-3.5 rounded-full ring-1 ring-white/30" />
+            )}
             {c.label}
             {!c.video && <span className="ml-1 opacity-60">·</span>}
           </button>
