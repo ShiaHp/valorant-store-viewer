@@ -67,6 +67,7 @@ describe("resolveDailyOffers", () => {
         { name: "Level 1", video: "https://media/prime-vandal.mp4" },
         { name: "Level 2", video: null },
       ],
+      variants: [],
       tier: { name: "Deluxe", highlightColor: "#00ffcc", displayIcon: null },
       costVp: 1775,
       owned: false,
@@ -81,6 +82,26 @@ describe("resolveDailyOffers", () => {
     expect(offers).toHaveLength(1);
     expect(offers[0]?.skinLevelId).toBe("lvl-prime-vandal-2");
     expect(offers[0]?.costVp).toBe(0);
+  });
+
+  it("resolves chroma variants from a skin's chromas", () => {
+    const withChromas = buildResolverAssets({
+      skins: [
+        { ...vandalPrime, chromas: [{ uuid: "c1" }, { uuid: "c2", streamedVideo: "https://media/v2.mp4" }] },
+      ],
+      weaponNameByLevel: new Map([["lvl-prime-vandal-1", "Vandal"]]),
+      tiers,
+      bundles,
+    });
+    const raw: RawStorefront = {
+      SkinsPanelLayout: {
+        SingleItemStoreOffers: [{ OfferID: "o", Rewards: [{ ItemID: "lvl-prime-vandal-1" }] }],
+      },
+    };
+    expect(resolveDailyOffers(raw, withChromas)[0]?.variants).toEqual([
+      { name: "Variant 1", video: null },
+      { name: "Variant 2", video: "https://media/v2.mp4" },
+    ]);
   });
 
   it("resolves an unknown level to a placeholder rather than dropping it", () => {
@@ -131,6 +152,7 @@ describe("resolveStorefront", () => {
         { name: "Level 1", video: "https://media/prime-vandal.mp4" },
         { name: "Level 2", video: null },
       ],
+      variants: [],
       costVp: 1775,
       owned: false,
     });
@@ -250,6 +272,7 @@ describe("resolveNightMarket", () => {
         { name: "Level 1", video: "https://media/prime-vandal.mp4" },
         { name: "Level 2", video: null },
       ],
+      variants: [],
       tier: { name: "Deluxe", highlightColor: "#00ffcc", displayIcon: null },
       costVp: 1775,
       owned: false,

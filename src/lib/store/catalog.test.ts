@@ -54,6 +54,7 @@ describe("buildCatalog", () => {
       displayIcon: "prime.png",
       video: null,
       levels: [{ name: "Level 1", video: null }],
+      variants: [],
       levelIds: ["lvl-prime-1"],
       tier: { name: "Premium", highlightColor: "#fff", displayIcon: null },
     });

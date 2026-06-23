@@ -33,6 +33,8 @@ export interface SkinOffer {
   readonly video: string | null;
   /** All levels of this skin, each with its own video — for the preview selector. */
   readonly levels: readonly SkinLevel[];
+  /** Color variants (chromas), each with its own video — for the preview selector. */
+  readonly variants: readonly SkinLevel[];
   readonly tier: SkinTier | null;
   readonly costVp: number;
   /** True when the player already owns this skin (any of its levels). */
@@ -73,6 +75,8 @@ export interface BundleItem {
   readonly video: string | null;
   /** Per-level videos when the item is a skin (empty for non-skins). */
   readonly levels: readonly SkinLevel[];
+  /** Chroma-variant videos when the item is a skin (empty for non-skins). */
+  readonly variants: readonly SkinLevel[];
   readonly costVp: number;
   /** True when the player already owns this item (skins only; false otherwise). */
   readonly owned: boolean;

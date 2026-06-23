@@ -8,8 +8,10 @@ export interface PreviewItem {
   readonly name: string;
   readonly displayIcon: string | null;
   readonly video?: string | null;
-  /** Per-level videos; when present (and >1), the modal shows a level selector. */
+  /** Per-level videos; rendered as a "Levels" selector when there's more than one. */
   readonly levels?: readonly SkinLevel[];
+  /** Per-chroma videos; rendered as a "Variants" selector when there's more than one. */
+  readonly variants?: readonly SkinLevel[];
   readonly costVp?: number;
 }
 
@@ -18,23 +20,33 @@ interface ItemPreviewModalProps {
   readonly onClose: () => void;
 }
 
-/** Index of the first level that has a video, else 0. */
-function defaultLevel(levels: readonly SkinLevel[]): number {
-  const idx = levels.findIndex((l) => l.video);
-  return idx === -1 ? 0 : idx;
+interface Clip {
+  readonly key: string;
+  readonly label: string;
+  readonly video: string | null;
 }
 
-/** Lightbox showing a skin's art/video, with a per-level selector. Esc/backdrop closes. */
+/** Lightbox showing a skin's art/video, with Level and Variant selectors. */
 export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
   useScrollLock(item !== null);
 
-  const levels = useMemo<readonly SkinLevel[]>(() => item?.levels ?? [], [item]);
-  const [selected, setSelected] = useState(0);
+  const levelClips = useMemo<Clip[]>(
+    () => (item?.levels ?? []).map((l, i) => ({ key: `L${i}`, label: l.name, video: l.video })),
+    [item],
+  );
+  const variantClips = useMemo<Clip[]>(
+    () => (item?.variants ?? []).map((v, i) => ({ key: `V${i}`, label: v.name, video: v.video })),
+    [item],
+  );
+  const allClips = useMemo(() => [...levelClips, ...variantClips], [levelClips, variantClips]);
 
-  // Reset the selected level whenever a new item opens.
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+
+  // On open, default to the first clip that actually has a video.
   useEffect(() => {
-    if (item) setSelected(defaultLevel(item.levels ?? []));
-  }, [item]);
+    if (!item) return;
+    setSelectedKey((allClips.find((c) => c.video) ?? allClips[0])?.key ?? null);
+  }, [item, allClips]);
 
   useEffect(() => {
     if (!item) return;
@@ -46,12 +58,11 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
   }, [item, onClose]);
 
   const activeVideo = useMemo(() => {
-    if (levels.length > 0) return levels[selected]?.video ?? null;
-    return item?.video ?? null;
-  }, [levels, selected, item]);
+    const active = allClips.find((c) => c.key === selectedKey);
+    return active ? active.video : item?.video ?? null;
+  }, [allClips, selectedKey, item]);
 
   if (!item) return null;
-  const showLevels = levels.length > 1;
 
   return (
     <div
@@ -95,30 +106,50 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
           )}
         </div>
 
-        {showLevels && (
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {levels.map((lvl, i) => (
-              <button
-                key={lvl.name}
-                type="button"
-                onClick={() => setSelected(i)}
-                aria-pressed={i === selected}
-                className={`rounded px-3 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red ${
-                  i === selected ? "bg-val-red text-white" : "bg-black/30 text-val-mute hover:text-val-ink"
-                }`}
-                title={lvl.video ? `${lvl.name} — has a video` : `${lvl.name} — no video`}
-              >
-                {lvl.name}
-                {!lvl.video && <span className="ml-1 opacity-60">·</span>}
-              </button>
-            ))}
-          </div>
-        )}
+        <SelectorRow label="Levels" clips={levelClips} selectedKey={selectedKey} onSelect={setSelectedKey} />
+        <SelectorRow label="Variants" clips={variantClips} selectedKey={selectedKey} onSelect={setSelectedKey} />
 
         <h3 className="mt-4 text-center font-display text-lg font-semibold">{item.name}</h3>
         {item.costVp ? (
           <p className="mt-1 text-center text-sm text-val-gold">{item.costVp.toLocaleString()} VP</p>
         ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** A labeled row of clip buttons (hidden when there's nothing to choose between). */
+function SelectorRow({
+  label,
+  clips,
+  selectedKey,
+  onSelect,
+}: {
+  readonly label: string;
+  readonly clips: readonly Clip[];
+  readonly selectedKey: string | null;
+  readonly onSelect: (key: string) => void;
+}) {
+  if (clips.length <= 1) return null;
+  return (
+    <div className="mt-3">
+      <p className="mb-1 text-center text-[0.65rem] uppercase tracking-wide text-val-mute">{label}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {clips.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            onClick={() => onSelect(c.key)}
+            aria-pressed={c.key === selectedKey}
+            title={c.video ? `${c.label} — has a video` : `${c.label} — no video`}
+            className={`rounded px-3 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red ${
+              c.key === selectedKey ? "bg-val-red text-white" : "bg-black/30 text-val-mute hover:text-val-ink"
+            }`}
+          >
+            {c.label}
+            {!c.video && <span className="ml-1 opacity-60">·</span>}
+          </button>
+        ))}
       </div>
     </div>
   );

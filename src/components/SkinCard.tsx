@@ -63,6 +63,7 @@ export function SkinCard({ offer, isFavorite, onToggleFavorite }: SkinCardProps)
                 displayIcon: offer.displayIcon,
                 video: offer.video,
                 levels: offer.levels,
+                variants: offer.variants,
                 costVp: offer.costVp,
               }
             : null
