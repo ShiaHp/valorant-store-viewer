@@ -56,6 +56,14 @@ export function storefrontV3(shard: Shard, puuid: string): string {
   return `${pdHost(shard)}/store/v3/storefront/${encodeURIComponent(puuid)}`;
 }
 
+/** valorant-api item-type UUID for weapon skin levels — used by the owned-items query. */
+export const SKIN_LEVEL_ITEM_TYPE = "e7c63390-eda7-46e0-bb7a-a6abdacd2433";
+
+/** Player-owned entitlements of a given item type (e.g. owned skin levels). */
+export function ownedEntitlements(shard: Shard, puuid: string, itemTypeId: string): string {
+  return `${pdHost(shard)}/store/v1/entitlements/${encodeURIComponent(puuid)}/${itemTypeId}`;
+}
+
 /** Live client version (no auth, CORS-friendly). */
 export const VALORANT_API = {
   version: "https://valorant-api.com/v1/version",

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { NightMarketOffer } from "@lib/types";
 import { ItemPreviewModal } from "./ItemPreviewModal";
+import { OwnedBadge } from "./OwnedBadge";
 
 interface NightMarketCardProps {
   readonly offer: NightMarketOffer;
@@ -57,6 +58,11 @@ export function NightMarketCard({ offer, isFavorite, onToggleFavorite }: NightMa
             </span>
             <span className="text-xs text-val-mute line-through">{offer.costVp.toLocaleString()}</span>
           </p>
+          {offer.owned && (
+            <p className="mt-1">
+              <OwnedBadge />
+            </p>
+          )}
         </div>
       </button>
 

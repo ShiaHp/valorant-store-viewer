@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { BundleOffer } from "@lib/types";
 import { CountdownPill } from "./CountdownPill";
+import { OwnedBadge } from "./OwnedBadge";
 import { useScrollLock } from "./useScrollLock";
 
 interface BundleGalleryModalProps {
@@ -80,7 +81,10 @@ export function BundleGalleryModal({ bundle, onClose }: BundleGalleryModalProps)
               <p className="mt-2 truncate text-sm font-medium" title={it.name}>
                 {it.name}
               </p>
-              {it.costVp > 0 && <p className="text-xs text-val-gold">{it.costVp.toLocaleString()} VP</p>}
+              <div className="mt-0.5 flex items-center gap-2">
+                {it.costVp > 0 && <span className="text-xs text-val-gold">{it.costVp.toLocaleString()} VP</span>}
+                {it.owned && <OwnedBadge />}
+              </div>
             </article>
           ))}
         </div>
