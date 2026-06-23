@@ -24,6 +24,8 @@ export type AuthResult =
 /** A resolved, display-ready skin offer (after joining Riot UUIDs with valorant-api.com assets). */
 export interface SkinOffer {
   readonly offerId: string;
+  /** Base skin UUID — stable identity for favoriting/dedup across store + browse. */
+  readonly skinId: string;
   readonly skinLevelId: string;
   readonly skinName: string;
   readonly weaponName: string;

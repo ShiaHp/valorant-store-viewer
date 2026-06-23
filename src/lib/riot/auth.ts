@@ -46,11 +46,31 @@ export async function submitMfa(code: string): Promise<AuthResult> {
   return (await res.json()) as AuthResult;
 }
 
-/** Decode a JWT payload without verifying (we only need the `sub` claim). */
-export function puuidFromAccessToken(accessToken: string): string {
-  const payload = accessToken.split(".")[1];
+/** Decode a JWT payload without verifying (we never trust it for auth — only read claims). */
+function decodeJwtPayload(token: string): Record<string, unknown> {
+  const payload = token.split(".")[1];
   if (!payload) throw new Error("malformed access token");
-  const json = JSON.parse(Buffer.from(payload, "base64").toString("utf8")) as { sub?: string };
-  if (!json.sub) throw new Error("access token missing sub claim");
-  return json.sub;
+  // JWT uses base64url; Buffer's base64 decoder tolerates the url alphabet in Node.
+  return JSON.parse(Buffer.from(payload, "base64").toString("utf8")) as Record<string, unknown>;
+}
+
+/** Extract the PUUID (`sub` claim) from the access-token JWT. */
+export function puuidFromAccessToken(accessToken: string): string {
+  const sub = decodeJwtPayload(accessToken).sub;
+  if (typeof sub !== "string" || sub.length === 0) throw new Error("access token missing sub claim");
+  return sub;
+}
+
+/**
+ * Epoch-ms expiry of the access token from its `exp` claim (seconds → ms).
+ * Returns null when the claim is absent or malformed so callers can fall back to
+ * a conservative default (≈1h).
+ */
+export function expiryFromAccessToken(accessToken: string): number | null {
+  try {
+    const exp = decodeJwtPayload(accessToken).exp;
+    return typeof exp === "number" && Number.isFinite(exp) ? exp * 1000 : null;
+  } catch {
+    return null;
+  }
 }

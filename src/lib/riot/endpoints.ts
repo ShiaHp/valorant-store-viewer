@@ -42,7 +42,9 @@ export function pdHost(shard: Shard): string {
  * work but is deprecated. Prefer v3.
  */
 export function storefrontV3(shard: Shard, puuid: string): string {
-  return `${pdHost(shard)}/store/v3/storefront/${puuid}`;
+  // Encode the puuid — it originates from the browser, so this prevents path or
+  // query injection into the PD URL (defense-in-depth; a real puuid is UUID-safe).
+  return `${pdHost(shard)}/store/v3/storefront/${encodeURIComponent(puuid)}`;
 }
 
 /** Live client version (no auth, CORS-friendly). */
