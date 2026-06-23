@@ -1,0 +1,119 @@
+/**
+ * Pure resolution (VSV-5): join the raw Riot storefront (UUID-only) against
+ * valorant-api.com assets to produce a display-ready `Storefront`.
+ *
+ * No I/O here — the caller (storefront.ts) fetches both the raw store and the
+ * asset lists, builds the index maps, and hands them in. That keeps this logic
+ * fully unit-testable and lets the asset lists be cached aggressively.
+ */
+import type { BundleItem, BundleOffer, SkinOffer, SkinTier, Storefront } from "@lib/types";
+import type { BundleAsset, SkinAsset } from "@lib/riot/assets";
+import { indexByLevel } from "@lib/riot/assets";
+import { type RawBundle, type RawBundleItem, type RawStorefront, type RawStoreOffer, vpCost } from "./rawStore";
+
+/** Pre-built lookup maps the resolver joins against. */
+export interface ResolverAssets {
+  readonly skinByLevel: Map<string, SkinAsset>;
+  readonly skinByUuid: Map<string, SkinAsset>;
+  readonly weaponNameByLevel: Map<string, string>;
+  readonly tiers: Map<string, SkinTier>;
+  readonly bundles: Map<string, BundleAsset>;
+}
+
+/** Convenience builder for the index maps from raw asset lists. */
+export function buildResolverAssets(args: {
+  readonly skins: readonly SkinAsset[];
+  readonly weaponNameByLevel: Map<string, string>;
+  readonly tiers: Map<string, SkinTier>;
+  readonly bundles: Map<string, BundleAsset>;
+}): ResolverAssets {
+  const skinByUuid = new Map<string, SkinAsset>();
+  for (const skin of args.skins) skinByUuid.set(skin.uuid, skin);
+  return {
+    skinByLevel: indexByLevel(args.skins),
+    skinByUuid,
+    weaponNameByLevel: args.weaponNameByLevel,
+    tiers: args.tiers,
+    bundles: args.bundles,
+  };
+}
+
+function tierFor(skin: SkinAsset | undefined, assets: ResolverAssets): SkinTier | null {
+  if (!skin?.contentTierUuid) return null;
+  return assets.tiers.get(skin.contentTierUuid) ?? null;
+}
+
+/** Resolve one daily skin offer. Returns null when we can't even identify the level. */
+function resolveOffer(offer: RawStoreOffer, assets: ResolverAssets): SkinOffer | null {
+  const levelId = offer.Rewards?.[0]?.ItemID ?? offer.OfferID;
+  if (!levelId) return null;
+  const skin = assets.skinByLevel.get(levelId);
+  return {
+    offerId: offer.OfferID ?? levelId,
+    skinLevelId: levelId,
+    skinName: skin?.displayName ?? "Unknown skin",
+    weaponName: assets.weaponNameByLevel.get(levelId) ?? "",
+    displayIcon: skin?.displayIcon ?? null,
+    tier: tierFor(skin, assets),
+    costVp: vpCost(offer.Cost),
+  };
+}
+
+/** Daily store. Prefers the priced `SingleItemStoreOffers`; falls back to bare level IDs. */
+export function resolveDailyOffers(raw: RawStorefront, assets: ResolverAssets): SkinOffer[] {
+  const panel = raw.SkinsPanelLayout;
+  const priced = panel?.SingleItemStoreOffers ?? [];
+  if (priced.length > 0) {
+    return priced.map((o) => resolveOffer(o, assets)).filter((o): o is SkinOffer => o !== null);
+  }
+  const levelIds = panel?.SingleItemOffers ?? [];
+  return levelIds
+    .map((levelId) => resolveOffer({ OfferID: levelId, Rewards: [{ ItemID: levelId }] }, assets))
+    .filter((o): o is SkinOffer => o !== null);
+}
+
+function resolveBundleItem(item: RawBundleItem, assets: ResolverAssets): BundleItem {
+  const itemId = item.Item?.ItemID ?? "";
+  // Bundle items reference the base skin UUID (not a level); fall back to the level index.
+  const skin = assets.skinByUuid.get(itemId) ?? assets.skinByLevel.get(itemId);
+  return {
+    itemId,
+    name: skin?.displayName ?? "",
+    displayIcon: skin?.displayIcon ?? null,
+    costVp: item.BasePrice ?? 0,
+  };
+}
+
+function positiveOrNull(n: number): number | null {
+  return n > 0 ? n : null;
+}
+
+function resolveBundle(raw: RawBundle, fallbackSeconds: number, assets: ResolverAssets): BundleOffer {
+  const bundleId = raw.DataAssetID ?? raw.ID ?? "";
+  const asset = assets.bundles.get(bundleId);
+  return {
+    bundleId,
+    name: asset?.displayName ?? "Featured bundle",
+    displayIcon: asset?.displayIcon ?? null,
+    totalBaseCostVp: positiveOrNull(vpCost(raw.TotalBaseCost)),
+    totalDiscountedCostVp: positiveOrNull(vpCost(raw.TotalDiscountedCost)),
+    secondsRemaining: raw.DurationRemainingInSeconds ?? fallbackSeconds,
+    items: (raw.Items ?? []).map((i) => resolveBundleItem(i, assets)),
+  };
+}
+
+export function resolveBundles(raw: RawStorefront, assets: ResolverAssets): BundleOffer[] {
+  const featured = raw.FeaturedBundle;
+  const fallback = featured?.BundleRemainingDurationInSeconds ?? 0;
+  return (featured?.Bundles ?? []).map((b) => resolveBundle(b, fallback, assets));
+}
+
+/** Top-level resolution. Night Market (BonusStore) is resolved in VSV-9; null here. */
+export function resolveStorefront(raw: RawStorefront, assets: ResolverAssets): Storefront {
+  return {
+    dailyOffers: resolveDailyOffers(raw, assets),
+    dailySecondsRemaining: raw.SkinsPanelLayout?.SingleItemOffersRemainingDurationInSeconds ?? 0,
+    bundles: resolveBundles(raw, assets),
+    nightMarket: null,
+  };
+}

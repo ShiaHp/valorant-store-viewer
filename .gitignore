@@ -30,3 +30,6 @@ yarn-error.log*
 
 # test
 /coverage
+
+# TypeScript incremental build info
+*.tsbuildinfo

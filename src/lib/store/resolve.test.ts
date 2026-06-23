@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import type { SkinAsset, BundleAsset } from "@lib/riot/assets";
+import type { SkinTier } from "@lib/types";
+import { buildResolverAssets, resolveDailyOffers, resolveStorefront } from "./resolve";
+import type { RawStorefront } from "./rawStore";
+import { VP_CURRENCY } from "./rawStore";
+
+const TIER_UUID = "tier-deluxe";
+
+const vandalPrime: SkinAsset = {
+  uuid: "skin-prime-vandal",
+  displayName: "Prime Vandal",
+  displayIcon: "https://media/prime-vandal.png",
+  contentTierUuid: TIER_UUID,
+  levels: [
+    { uuid: "lvl-prime-vandal-1", displayName: "Prime Vandal" },
+    { uuid: "lvl-prime-vandal-2", displayName: "Prime Vandal (VFX)" },
+  ],
+};
+
+const tiers = new Map<string, SkinTier>([
+  [TIER_UUID, { name: "Deluxe", highlightColor: "#00ffcc", displayIcon: null }],
+]);
+
+const bundles = new Map<string, BundleAsset>([
+  ["bundle-prime", { uuid: "bundle-prime", displayName: "Prime Collection", displayIcon: "icon.png" }],
+]);
+
+const assets = buildResolverAssets({
+  skins: [vandalPrime],
+  weaponNameByLevel: new Map([
+    ["lvl-prime-vandal-1", "Vandal"],
+    ["lvl-prime-vandal-2", "Vandal"],
+  ]),
+  tiers,
+  bundles,
+});
+
+describe("resolveDailyOffers", () => {
+  it("resolves a priced store offer with name, weapon, tier and VP cost", () => {
+    const raw: RawStorefront = {
+      SkinsPanelLayout: {
+        SingleItemStoreOffers: [
+          {
+            OfferID: "offer-1",
+            Cost: { [VP_CURRENCY]: 1775 },
+            Rewards: [{ ItemID: "lvl-prime-vandal-1" }],
+          },
+        ],
+      },
+    };
+    const [offer] = resolveDailyOffers(raw, assets);
+    expect(offer).toEqual({
+      offerId: "offer-1",
+      skinLevelId: "lvl-prime-vandal-1",
+      skinName: "Prime Vandal",
+      weaponName: "Vandal",
+      displayIcon: "https://media/prime-vandal.png",
+      tier: { name: "Deluxe", highlightColor: "#00ffcc", displayIcon: null },
+      costVp: 1775,
+    });
+  });
+
+  it("falls back to SingleItemOffers (level ids only, no cost)", () => {
+    const raw: RawStorefront = {
+      SkinsPanelLayout: { SingleItemOffers: ["lvl-prime-vandal-2"] },
+    };
+    const offers = resolveDailyOffers(raw, assets);
+    expect(offers).toHaveLength(1);
+    expect(offers[0]?.skinLevelId).toBe("lvl-prime-vandal-2");
+    expect(offers[0]?.costVp).toBe(0);
+  });
+
+  it("resolves an unknown level to a placeholder rather than dropping it", () => {
+    const raw: RawStorefront = {
+      SkinsPanelLayout: {
+        SingleItemStoreOffers: [{ OfferID: "o", Rewards: [{ ItemID: "lvl-unknown" }] }],
+      },
+    };
+    const [offer] = resolveDailyOffers(raw, assets);
+    expect(offer?.skinName).toBe("Unknown skin");
+    expect(offer?.weaponName).toBe("");
+    expect(offer?.tier).toBeNull();
+  });
+});
+
+describe("resolveStorefront", () => {
+  it("resolves bundles with name, totals, countdown and items", () => {
+    const raw: RawStorefront = {
+      SkinsPanelLayout: { SingleItemOffersRemainingDurationInSeconds: 3600 },
+      FeaturedBundle: {
+        BundleRemainingDurationInSeconds: 100,
+        Bundles: [
+          {
+            DataAssetID: "bundle-prime",
+            TotalBaseCost: { [VP_CURRENCY]: 9000 },
+            TotalDiscountedCost: { [VP_CURRENCY]: 7000 },
+            DurationRemainingInSeconds: 200,
+            Items: [{ Item: { ItemID: "skin-prime-vandal" }, BasePrice: 1775 }],
+          },
+        ],
+      },
+    };
+    const store = resolveStorefront(raw, assets);
+    expect(store.dailySecondsRemaining).toBe(3600);
+    expect(store.nightMarket).toBeNull();
+    expect(store.bundles).toHaveLength(1);
+    const bundle = store.bundles[0]!;
+    expect(bundle.name).toBe("Prime Collection");
+    expect(bundle.totalBaseCostVp).toBe(9000);
+    expect(bundle.totalDiscountedCostVp).toBe(7000);
+    expect(bundle.secondsRemaining).toBe(200);
+    expect(bundle.items[0]).toEqual({
+      itemId: "skin-prime-vandal",
+      name: "Prime Vandal",
+      displayIcon: "https://media/prime-vandal.png",
+      costVp: 1775,
+    });
+  });
+
+  it("uses the featured fallback duration when a bundle omits its own", () => {
+    const raw: RawStorefront = {
+      FeaturedBundle: {
+        BundleRemainingDurationInSeconds: 100,
+        Bundles: [{ DataAssetID: "bundle-prime" }],
+      },
+    };
+    expect(resolveStorefront(raw, assets).bundles[0]?.secondsRemaining).toBe(100);
+  });
+
+  it("yields empty sections for an empty store", () => {
+    expect(resolveStorefront({}, assets)).toEqual({
+      dailyOffers: [],
+      dailySecondsRemaining: 0,
+      bundles: [],
+      nightMarket: null,
+    });
+  });
+});
