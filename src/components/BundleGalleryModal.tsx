@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { BundleOffer } from "@lib/types";
 import { CountdownPill } from "./CountdownPill";
+import { useScrollLock } from "./useScrollLock";
 
 interface BundleGalleryModalProps {
   readonly bundle: BundleOffer | null;
@@ -11,6 +12,7 @@ interface BundleGalleryModalProps {
 
 /** Quick-look gallery: every item in a bundle (art + name + VP) in one grid. */
 export function BundleGalleryModal({ bundle, onClose }: BundleGalleryModalProps) {
+  useScrollLock(bundle !== null);
   useEffect(() => {
     if (!bundle) return;
     const onKey = (e: KeyboardEvent) => {
