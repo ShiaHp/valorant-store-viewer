@@ -49,6 +49,47 @@ export function indexByLevel(skins: readonly SkinAsset[]): Map<string, SkinAsset
   return idx;
 }
 
+/** Weapon → skins → levels. The /skins endpoint omits the weapon name, so we read it here. */
+export interface WeaponAsset {
+  readonly uuid: string;
+  readonly displayName: string;
+  readonly skins: readonly {
+    readonly uuid: string;
+    readonly displayName: string;
+    readonly levels: readonly { readonly uuid: string }[];
+  }[];
+}
+
+export async function fetchWeapons(): Promise<readonly WeaponAsset[]> {
+  const json = await getJson<VApiList<WeaponAsset>>(VALORANT_API.weapons);
+  return json.data;
+}
+
+/** Map skin-level UUID → owning weapon's display name (e.g. "Vandal"). */
+export function indexWeaponNameByLevel(weapons: readonly WeaponAsset[]): Map<string, string> {
+  const idx = new Map<string, string>();
+  for (const weapon of weapons) {
+    for (const skin of weapon.skins) {
+      for (const level of skin.levels) idx.set(level.uuid, weapon.displayName);
+    }
+  }
+  return idx;
+}
+
+/** A featured bundle's display metadata from valorant-api.com. */
+export interface BundleAsset {
+  readonly uuid: string;
+  readonly displayName: string;
+  readonly displayIcon: string | null;
+}
+
+export async function fetchBundles(): Promise<Map<string, BundleAsset>> {
+  const json = await getJson<VApiList<BundleAsset>>(VALORANT_API.bundles);
+  const map = new Map<string, BundleAsset>();
+  for (const b of json.data) map.set(b.uuid, b);
+  return map;
+}
+
 export async function fetchContentTiers(): Promise<Map<string, SkinTier>> {
   const json = await getJson<VApiList<{ uuid: string; devName: string; highlightColor: string; displayIcon: string | null }>>(
     VALORANT_API.contentTiers,
