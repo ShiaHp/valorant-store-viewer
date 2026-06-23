@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { SkinLevel } from "@lib/types";
 import { useScrollLock } from "./useScrollLock";
 
 export interface PreviewItem {
   readonly name: string;
   readonly displayIcon: string | null;
   readonly video?: string | null;
+  /** Per-level videos; when present (and >1), the modal shows a level selector. */
+  readonly levels?: readonly SkinLevel[];
   readonly costVp?: number;
 }
 
@@ -15,9 +18,24 @@ interface ItemPreviewModalProps {
   readonly onClose: () => void;
 }
 
-/** Lightbox showing a bundle item's art, name, and price. Closes on Esc/backdrop. */
+/** Index of the first level that has a video, else 0. */
+function defaultLevel(levels: readonly SkinLevel[]): number {
+  const idx = levels.findIndex((l) => l.video);
+  return idx === -1 ? 0 : idx;
+}
+
+/** Lightbox showing a skin's art/video, with a per-level selector. Esc/backdrop closes. */
 export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
   useScrollLock(item !== null);
+
+  const levels = useMemo<readonly SkinLevel[]>(() => item?.levels ?? [], [item]);
+  const [selected, setSelected] = useState(0);
+
+  // Reset the selected level whenever a new item opens.
+  useEffect(() => {
+    if (item) setSelected(defaultLevel(item.levels ?? []));
+  }, [item]);
+
   useEffect(() => {
     if (!item) return;
     const onKey = (e: KeyboardEvent) => {
@@ -27,7 +45,13 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [item, onClose]);
 
+  const activeVideo = useMemo(() => {
+    if (levels.length > 0) return levels[selected]?.video ?? null;
+    return item?.video ?? null;
+  }, [levels, selected, item]);
+
   if (!item) return null;
+  const showLevels = levels.length > 1;
 
   return (
     <div
@@ -51,9 +75,10 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
         </button>
 
         <div className="flex min-h-[16rem] items-center justify-center">
-          {item.video ? (
+          {activeVideo ? (
             <video
-              src={item.video}
+              key={activeVideo}
+              src={activeVideo}
               poster={item.displayIcon ?? undefined}
               className="max-h-[70vh] w-full rounded"
               autoPlay
@@ -69,6 +94,26 @@ export function ItemPreviewModal({ item, onClose }: ItemPreviewModalProps) {
             <p className="text-sm text-val-mute">No preview available for this item.</p>
           )}
         </div>
+
+        {showLevels && (
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {levels.map((lvl, i) => (
+              <button
+                key={lvl.name}
+                type="button"
+                onClick={() => setSelected(i)}
+                aria-pressed={i === selected}
+                className={`rounded px-3 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red ${
+                  i === selected ? "bg-val-red text-white" : "bg-black/30 text-val-mute hover:text-val-ink"
+                }`}
+                title={lvl.video ? `${lvl.name} — has a video` : `${lvl.name} — no video`}
+              >
+                {lvl.name}
+                {!lvl.video && <span className="ml-1 opacity-60">·</span>}
+              </button>
+            ))}
+          </div>
+        )}
 
         <h3 className="mt-4 text-center font-display text-lg font-semibold">{item.name}</h3>
         {item.costVp ? (

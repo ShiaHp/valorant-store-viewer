@@ -69,7 +69,13 @@ export function NightMarketCard({ offer, isFavorite, onToggleFavorite }: NightMa
       <ItemPreviewModal
         item={
           previewing
-            ? { name: offer.skinName, displayIcon: offer.displayIcon, video: offer.video, costVp: offer.discountedCostVp }
+            ? {
+                name: offer.skinName,
+                displayIcon: offer.displayIcon,
+                video: offer.video,
+                levels: offer.levels,
+                costVp: offer.discountedCostVp,
+              }
             : null
         }
         onClose={() => setPreviewing(false)}

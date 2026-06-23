@@ -58,7 +58,11 @@ export function CatalogTile({ skin, isFavorite, owned = false, onToggle }: Catal
       </button>
 
       <ItemPreviewModal
-        item={previewing ? { name: skin.skinName, displayIcon: skin.displayIcon, video: skin.video } : null}
+        item={
+          previewing
+            ? { name: skin.skinName, displayIcon: skin.displayIcon, video: skin.video, levels: skin.levels }
+            : null
+        }
         onClose={() => setPreviewing(false)}
       />
     </article>
