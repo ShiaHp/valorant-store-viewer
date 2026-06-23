@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SkinAsset, BundleAsset } from "@lib/riot/assets";
+import type { AccessoryAsset, SkinAsset, BundleAsset } from "@lib/riot/assets";
 import type { SkinTier } from "@lib/types";
 import { buildResolverAssets, resolveDailyOffers, resolveNightMarket, resolveStorefront } from "./resolve";
 import type { RawStorefront } from "./rawStore";
@@ -26,6 +26,10 @@ const bundles = new Map<string, BundleAsset>([
   ["bundle-prime", { uuid: "bundle-prime", displayName: "Prime Collection", displayIcon: "icon.png" }],
 ]);
 
+const accessories = new Map<string, AccessoryAsset>([
+  ["buddy-1", { name: "Prime Buddy", displayIcon: "https://media/buddy.png" }],
+]);
+
 const assets = buildResolverAssets({
   skins: [vandalPrime],
   weaponNameByLevel: new Map([
@@ -34,6 +38,7 @@ const assets = buildResolverAssets({
   ]),
   tiers,
   bundles,
+  accessories,
 });
 
 describe("resolveDailyOffers", () => {
@@ -127,6 +132,28 @@ describe("resolveStorefront", () => {
       },
     };
     expect(resolveStorefront(raw, assets).bundles[0]?.secondsRemaining).toBe(100);
+  });
+
+  it("names and illustrates bundle items across skins, accessories, and fallbacks", () => {
+    const raw: RawStorefront = {
+      FeaturedBundle: {
+        Bundles: [
+          {
+            DataAssetID: "bundle-prime",
+            Items: [
+              { Item: { ItemID: "skin-prime-vandal", ItemTypeID: "e7c63390-eda7-46e0-bb7a-a6abdacd2433" } },
+              { Item: { ItemID: "buddy-1", ItemTypeID: "dd3bf334-87f3-40bd-b043-682a57a8dc3a" } },
+              { Item: { ItemID: "unknown-x", ItemTypeID: "d5f120f8-ff8c-4aac-92ea-f2b5acbe9475" } },
+            ],
+          },
+        ],
+      },
+    };
+    const items = resolveStorefront(raw, assets).bundles[0]!.items;
+    expect(items[0]).toMatchObject({ name: "Prime Vandal", displayIcon: "https://media/prime-vandal.png" });
+    expect(items[1]).toMatchObject({ name: "Prime Buddy", displayIcon: "https://media/buddy.png" });
+    // Unknown id → never blank; falls back to the item-type label.
+    expect(items[2]).toMatchObject({ name: "Spray", displayIcon: null });
   });
 
   it("yields empty sections for an empty store", () => {

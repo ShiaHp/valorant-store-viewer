@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatCountdown } from "@lib/store/format";
 
-/** Formats a remaining-seconds countdown as Hh Mm and ticks every minute. */
+/** Formats a remaining-seconds countdown as `Dd Hh Mm` and ticks every minute. */
 export function CountdownPill({ secondsRemaining }: { readonly secondsRemaining: number }) {
   const [remaining, setRemaining] = useState(secondsRemaining);
 
@@ -12,12 +13,9 @@ export function CountdownPill({ secondsRemaining }: { readonly secondsRemaining:
     return () => clearInterval(id);
   }, [secondsRemaining]);
 
-  const h = Math.floor(remaining / 3600);
-  const m = Math.floor((remaining % 3600) / 60);
-
   return (
     <span className="rounded-full bg-val-panel px-3 py-1 text-xs font-medium text-val-mute">
-      Resets in {h}h {m}m
+      Resets in {formatCountdown(remaining)}
     </span>
   );
 }

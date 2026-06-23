@@ -1,10 +1,14 @@
 "use client";
 
-import type { BundleOffer } from "@lib/types";
+import { useState } from "react";
+import type { BundleItem, BundleOffer } from "@lib/types";
 import { CountdownPill } from "./CountdownPill";
+import { ItemPreviewModal } from "./ItemPreviewModal";
 
-/** Featured bundle banner with its included items and total price. */
+/** Featured bundle banner with its included items (click to preview) and total price. */
 export function BundleCard({ bundle }: { readonly bundle: BundleOffer }) {
+  const [preview, setPreview] = useState<BundleItem | null>(null);
+
   return (
     <section className="overflow-hidden rounded-xl bg-val-panel">
       <div className="relative h-40 w-full bg-black/30">
@@ -18,12 +22,17 @@ export function BundleCard({ bundle }: { readonly bundle: BundleOffer }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between p-4">
-        <div className="flex flex-wrap gap-2 text-xs text-val-mute">
+      <div className="flex items-center justify-between gap-4 p-4">
+        <div className="flex flex-wrap gap-2 text-xs">
           {bundle.items.map((it) => (
-            <span key={it.itemId} className="rounded bg-black/30 px-2 py-1">
+            <button
+              key={it.itemId || it.name}
+              type="button"
+              onClick={() => setPreview(it)}
+              className="rounded bg-black/30 px-2 py-1 text-val-mute transition hover:bg-black/50 hover:text-val-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-val-red"
+            >
               {it.name}
-            </span>
+            </button>
           ))}
         </div>
         <div className="text-right">
@@ -34,6 +43,11 @@ export function BundleCard({ bundle }: { readonly bundle: BundleOffer }) {
           )}
         </div>
       </div>
+
+      <ItemPreviewModal
+        item={preview}
+        onClose={() => setPreview(null)}
+      />
     </section>
   );
 }

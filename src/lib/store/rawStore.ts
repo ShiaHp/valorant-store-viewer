@@ -64,3 +64,18 @@ export function vpCost(cost: Record<string, number> | null | undefined): number 
   if (!cost) return 0;
   return cost[VP_CURRENCY] ?? 0;
 }
+
+/** valorant-api item-type UUIDs → human label, used to name a bundle item we couldn't resolve. */
+const ITEM_TYPE_LABELS: Record<string, string> = {
+  "e7c63390-eda7-46e0-bb7a-a6abdacd2433": "Weapon Skin",
+  "3ad1b2b2-acdb-4524-852f-954a76ddae0a": "Skin Variant",
+  "d5f120f8-ff8c-4aac-92ea-f2b5acbe9475": "Spray",
+  "dd3bf334-87f3-40bd-b043-682a57a8dc3a": "Gun Buddy",
+  "3f296c07-64c3-494c-923b-fe692a4fa1bd": "Player Card",
+  "de7caa6b-adf7-4588-bbd1-143831e786c6": "Player Title",
+};
+
+/** Best-effort label for a bundle item when name lookup misses (never empty). */
+export function itemTypeLabel(itemTypeId: string | undefined): string {
+  return (itemTypeId && ITEM_TYPE_LABELS[itemTypeId]) || "Bundle Item";
+}

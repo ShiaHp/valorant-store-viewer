@@ -14,9 +14,16 @@ import type {
   SkinTier,
   Storefront,
 } from "@lib/types";
-import type { BundleAsset, SkinAsset } from "@lib/riot/assets";
+import type { AccessoryAsset, BundleAsset, SkinAsset } from "@lib/riot/assets";
 import { indexByLevel } from "@lib/riot/assets";
-import { type RawBundle, type RawBundleItem, type RawStorefront, type RawStoreOffer, vpCost } from "./rawStore";
+import {
+  type RawBundle,
+  type RawBundleItem,
+  type RawStorefront,
+  type RawStoreOffer,
+  itemTypeLabel,
+  vpCost,
+} from "./rawStore";
 
 /** Pre-built lookup maps the resolver joins against. */
 export interface ResolverAssets {
@@ -25,6 +32,8 @@ export interface ResolverAssets {
   readonly weaponNameByLevel: Map<string, string>;
   readonly tiers: Map<string, SkinTier>;
   readonly bundles: Map<string, BundleAsset>;
+  /** Non-skin bundle items (buddies, sprays, cards, titles) by UUID/level UUID. */
+  readonly accessories: Map<string, AccessoryAsset>;
 }
 
 /** Convenience builder for the index maps from raw asset lists. */
@@ -33,6 +42,7 @@ export function buildResolverAssets(args: {
   readonly weaponNameByLevel: Map<string, string>;
   readonly tiers: Map<string, SkinTier>;
   readonly bundles: Map<string, BundleAsset>;
+  readonly accessories?: Map<string, AccessoryAsset>;
 }): ResolverAssets {
   const skinByUuid = new Map<string, SkinAsset>();
   for (const skin of args.skins) skinByUuid.set(skin.uuid, skin);
@@ -42,6 +52,7 @@ export function buildResolverAssets(args: {
     weaponNameByLevel: args.weaponNameByLevel,
     tiers: args.tiers,
     bundles: args.bundles,
+    accessories: args.accessories ?? new Map(),
   };
 }
 
@@ -82,12 +93,16 @@ export function resolveDailyOffers(raw: RawStorefront, assets: ResolverAssets): 
 
 function resolveBundleItem(item: RawBundleItem, assets: ResolverAssets): BundleItem {
   const itemId = item.Item?.ItemID ?? "";
-  // Bundle items reference the base skin UUID (not a level); fall back to the level index.
+  // Weapon skins are referenced by base-skin UUID (sometimes a level UUID);
+  // everything else (buddies, sprays, cards, titles) lives in the accessory map.
   const skin = assets.skinByUuid.get(itemId) ?? assets.skinByLevel.get(itemId);
+  const accessory = skin ? undefined : assets.accessories.get(itemId);
+  const name = skin?.displayName ?? (accessory?.name || "");
   return {
     itemId,
-    name: skin?.displayName ?? "",
-    displayIcon: skin?.displayIcon ?? null,
+    // Never leave a bundle chip blank — fall back to the item-type label.
+    name: name || itemTypeLabel(item.Item?.ItemTypeID),
+    displayIcon: skin?.displayIcon ?? accessory?.displayIcon ?? null,
     costVp: item.BasePrice ?? 0,
   };
 }
