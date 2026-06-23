@@ -10,6 +10,7 @@ import type {
   BundleItem,
   BundleOffer,
   NightMarketOffer,
+  SkinLevel,
   SkinOffer,
   SkinTier,
   Storefront,
@@ -73,6 +74,12 @@ function videoFor(skin: SkinAsset | undefined, levelId?: string): string | null 
   return skin.levels.find((l) => l.streamedVideo)?.streamedVideo ?? null;
 }
 
+/** All of a skin's levels as selectable entries (Level 1, Level 2, …) with their videos. */
+function levelsFor(skin: SkinAsset | undefined): SkinLevel[] {
+  if (!skin) return [];
+  return skin.levels.map((l, i) => ({ name: `Level ${i + 1}`, video: l.streamedVideo ?? null }));
+}
+
 /** Resolve one daily skin offer. Returns null when we can't even identify the level. */
 function resolveOffer(offer: RawStoreOffer, assets: ResolverAssets): SkinOffer | null {
   const levelId = offer.Rewards?.[0]?.ItemID ?? offer.OfferID;
@@ -86,6 +93,7 @@ function resolveOffer(offer: RawStoreOffer, assets: ResolverAssets): SkinOffer |
     weaponName: assets.weaponNameByLevel.get(levelId) ?? "",
     displayIcon: skin?.displayIcon ?? null,
     video: videoFor(skin, levelId),
+    levels: levelsFor(skin),
     tier: tierFor(skin, assets),
     costVp: vpCost(offer.Cost),
     owned: assets.ownedLevelIds.has(levelId),
@@ -118,6 +126,7 @@ function resolveBundleItem(item: RawBundleItem, assets: ResolverAssets): BundleI
     name: name || itemTypeLabel(item.Item?.ItemTypeID),
     displayIcon: skin?.displayIcon ?? accessory?.displayIcon ?? null,
     video: videoFor(skin),
+    levels: levelsFor(skin),
     costVp: item.BasePrice ?? 0,
     owned: skin ? skin.levels.some((l) => assets.ownedLevelIds.has(l.uuid)) : false,
   };

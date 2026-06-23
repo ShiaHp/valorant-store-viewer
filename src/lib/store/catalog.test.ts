@@ -53,6 +53,7 @@ describe("buildCatalog", () => {
       weaponName: "Vandal",
       displayIcon: "prime.png",
       video: null,
+      levels: [{ name: "Level 1", video: null }],
       levelIds: ["lvl-prime-1"],
       tier: { name: "Premium", highlightColor: "#fff", displayIcon: null },
     });

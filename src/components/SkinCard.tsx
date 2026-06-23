@@ -58,7 +58,13 @@ export function SkinCard({ offer, isFavorite, onToggleFavorite }: SkinCardProps)
       <ItemPreviewModal
         item={
           previewing
-            ? { name: offer.skinName, displayIcon: offer.displayIcon, video: offer.video, costVp: offer.costVp }
+            ? {
+                name: offer.skinName,
+                displayIcon: offer.displayIcon,
+                video: offer.video,
+                levels: offer.levels,
+                costVp: offer.costVp,
+              }
             : null
         }
         onClose={() => setPreviewing(false)}

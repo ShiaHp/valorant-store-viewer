@@ -29,12 +29,22 @@ export interface SkinOffer {
   readonly skinName: string;
   readonly weaponName: string;
   readonly displayIcon: string | null;
-  /** MP4 showcase clip for this skin, when available. */
+  /** MP4 showcase clip for this skin (the primary/offered level), when available. */
   readonly video: string | null;
+  /** All levels of this skin, each with its own video — for the preview selector. */
+  readonly levels: readonly SkinLevel[];
   readonly tier: SkinTier | null;
   readonly costVp: number;
   /** True when the player already owns this skin (any of its levels). */
   readonly owned: boolean;
+}
+
+/** One selectable level of a skin — its showcase video (the in-game level pips). */
+export interface SkinLevel {
+  /** Display label, e.g. "Level 1". */
+  readonly name: string;
+  /** MP4 showcase clip for this level, when valorant-api has one. */
+  readonly video: string | null;
 }
 
 /** Content tier metadata (Select/Deluxe/Premium/Exclusive/Ultra) from valorant-api.com. */
@@ -61,6 +71,8 @@ export interface BundleItem {
   readonly displayIcon: string | null;
   /** MP4 showcase clip when the item is a skin with one; null otherwise. */
   readonly video: string | null;
+  /** Per-level videos when the item is a skin (empty for non-skins). */
+  readonly levels: readonly SkinLevel[];
   readonly costVp: number;
   /** True when the player already owns this item (skins only; false otherwise). */
   readonly owned: boolean;
