@@ -99,8 +99,8 @@ describe("resolveDailyOffers", () => {
       },
     };
     expect(resolveDailyOffers(raw, withChromas)[0]?.variants).toEqual([
-      { name: "Variant 1", video: null },
-      { name: "Variant 2", video: "https://media/v2.mp4" },
+      { name: "Variant 1", video: null, swatch: null },
+      { name: "Variant 2", video: "https://media/v2.mp4", swatch: null },
     ]);
   });
 

@@ -56,7 +56,11 @@ export function buildCatalog(args: {
         displayIcon: skin.displayIcon,
         video: skin.levels.find((l) => l.streamedVideo)?.streamedVideo ?? null,
         levels: skin.levels.map((l, i) => ({ name: `Level ${i + 1}`, video: l.streamedVideo ?? null })),
-        variants: (skin.chromas ?? []).map((c, i) => ({ name: `Variant ${i + 1}`, video: c.streamedVideo ?? null })),
+        variants: (skin.chromas ?? []).map((c, i) => ({
+          name: `Variant ${i + 1}`,
+          video: c.streamedVideo ?? null,
+          swatch: c.swatch ?? null,
+        })),
         levelIds: skin.levels.map((l) => l.uuid),
         tier: skin.contentTierUuid ? args.tiers.get(skin.contentTierUuid) ?? null : null,
       };

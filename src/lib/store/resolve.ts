@@ -83,7 +83,11 @@ function levelsFor(skin: SkinAsset | undefined): SkinLevel[] {
 /** A skin's color variants (chromas) as selectable entries (Variant 1, 2, …). */
 function variantsFor(skin: SkinAsset | undefined): SkinLevel[] {
   if (!skin?.chromas) return [];
-  return skin.chromas.map((c, i) => ({ name: `Variant ${i + 1}`, video: c.streamedVideo ?? null }));
+  return skin.chromas.map((c, i) => ({
+    name: `Variant ${i + 1}`,
+    video: c.streamedVideo ?? null,
+    swatch: c.swatch ?? null,
+  }));
 }
 
 /** Resolve one daily skin offer. Returns null when we can't even identify the level. */
