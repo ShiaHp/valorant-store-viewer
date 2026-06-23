@@ -19,6 +19,12 @@ Each bundle's contents, total VP, and countdown — click the banner or **Quick 
 
 ![Featured Bundles](docs/screenshots/featured-bundles.png)
 
+### Weapon Preview
+Click any skin to inspect it — plays the in-game showcase video, with VALORANT-style
+**Levels** and **Variants** (chroma) selectors to switch between each clip.
+
+![Weapon preview](docs/screenshots/preview.png)
+
 ### Owned
 Every skin on the account, badged **Owned**, with search.
 
