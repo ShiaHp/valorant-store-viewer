@@ -3,6 +3,8 @@
 > View your VALORANT **daily store** and **featured bundles** in the browser, favorite
 > the skins you want, and get **alerted** when one shows up in shop.
 
+**🔗 Live site:** https://valorant-store-viewer.vercel.app
+
 **Unofficial tool — not affiliated with or endorsed by Riot Games.** It uses Riot's
 internal in-game client endpoints (the public RSO/Developer API does not expose the
 store). Use at your own risk; this repo is private for that reason.
