@@ -1,4 +1,18 @@
 import Link from "next/link";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@lib/seo";
+
+// Structured data (schema.org WebApplication) so search engines can render a
+// rich result for the landing page.
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: SITE_NAME,
+  url: SITE_URL,
+  description: SITE_DESCRIPTION,
+  applicationCategory: "UtilitiesApplication",
+  operatingSystem: "Web",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+};
 
 /**
  * Landing / shell. The interactive store dashboard is built in VSV-6 as a client
@@ -8,6 +22,11 @@ import Link from "next/link";
 export default function HomePage() {
   return (
     <main className="mx-auto max-w-5xl px-6 py-16">
+      <script
+        type="application/ld+json"
+        // eslint-disable-next-line react/no-danger
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <header className="val-accent mb-12">
         <p className="text-sm uppercase tracking-[0.3em] text-val-red">VALORANT</p>
         <h1 className="font-display text-4xl font-extrabold">Store Viewer</h1>
